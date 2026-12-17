@@ -54,6 +54,7 @@ Each record should include:
 | 0023 | [MVP Solana event monitoring boundary](0023-mvp-solana-event-monitoring-boundary.md) | Accepted |
 | 0024 | [Linear reward weighting across recommender stake](0024-linear-reward-weighting-across-recommender-stake.md) | Accepted |
 | 0025 | [Solana wallet connection library for the Nuxt frontend](0025-solana-wallet-connection-library.md) | Accepted |
+| 0026 | [Wallet linking uniqueness and no unlinking in the MVP](0026-wallet-linking-uniqueness-and-no-unlinking.md) | Accepted |
 
 ## Maintenance Rules
 
