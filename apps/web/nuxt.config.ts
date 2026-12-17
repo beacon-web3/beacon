@@ -7,6 +7,12 @@ export default defineNuxtConfig({
     '@pinia/nuxt'
   ],
 
+  // Resolve components by filename (e.g. `recommendations/RecommendationCard.vue`
+  // as <RecommendationCard>). The default pathPrefix would register it as
+  // <RecommendationsRecommendationCard>, and every existing usage in this app
+  // already references components by filename.
+  components: [{ path: '~/components', pathPrefix: false }],
+
   devtools: {
     enabled: true
   },

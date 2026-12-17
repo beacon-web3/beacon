@@ -43,6 +43,18 @@ class CategorySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CategoryListSerializer(serializers.ModelSerializer):
+    """Categories endpoint output: the form/filter shape also exposes the
+    optional content-type scope (null means the category applies to all
+    content types). Kept separate from ``CategorySerializer`` so nested
+    recommendation categories keep their minimal contract."""
+
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug", "content_type"]
+        read_only_fields = fields
+
+
 # Input serializers
 
 

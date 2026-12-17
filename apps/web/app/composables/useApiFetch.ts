@@ -64,7 +64,12 @@ export class ApiFetchError extends Error {
 export function useApiFetch() {
   const config = useRuntimeConfig()
   const csrfToken = useCookie<string | null>('csrftoken')
-  const { locale } = useI18n()
+  // vue-i18n's `useI18n()` throws outside a component setup ("Must be called
+  // at the top of a `setup` function"), but this composable can first run
+  // from route middleware — the auth gate instantiates the account store
+  // there. The composer lives on the Nuxt instance, so the locale stays
+  // readable from any Nuxt context.
+  const { $i18n } = useNuxtApp()
 
   const apiBaseUrl = computed(() => {
     return typeof config.public.apiBaseUrl === 'string'
@@ -78,7 +83,7 @@ export function useApiFetch() {
     const headers = new Headers(options.headers)
 
     if (!headers.has('Accept-Language')) {
-      headers.set('Accept-Language', locale.value)
+      headers.set('Accept-Language', $i18n.locale.value)
     }
 
     if (UNSAFE_METHODS.has(method) && csrfToken.value) {

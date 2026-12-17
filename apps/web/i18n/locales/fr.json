@@ -5,10 +5,13 @@
   },
   "nav": {
     "home": "Accueil Beacon",
-    "problem": "Signal",
+    "discover": "Découvrir",
+    "create": "Créer",
+    "menu": "Menu de navigation",
+    "problem": "Recommandation",
     "howItWorks": "Fonctionnement",
     "roadmap": "Feuille de route",
-    "ledger": "Registre",
+    "supportPreview": "Aperçu du soutien",
     "login": "Connexion",
     "signup": "Accès anticipé",
     "joinWaitlist": "Rejoindre la liste",
@@ -20,17 +23,17 @@
     "description": "Beacon est un réseau de découverte et de réputation centré sur les livres. La participation enregistre une conviction et un historique de curation ; ce n'est pas une promesse de profit ni de rendement passif."
   },
   "home": {
-    "badge": "Signaux livres précoces",
-    "title": "Trouvez les livres avant tout le monde.",
-    "description": "Beacon est un réseau de découverte en accès anticipé pour les lecteurs qui aiment essayer les nouvelles idées en premier. Les curateurs ouvrent des signaux de livres, les soutiens enregistrent leur conviction, et la réputation se forme publiquement.",
+    "badge": "Sélections livres précoces",
+    "title": "Découvrez des pépites littéraires avant qu'elles ne deviennent tendance.",
+    "description": "Explorez des livres sélectionnés avant qu'ils ne deviennent populaires.",
     "primaryCta": "Rejoindre l'accès anticipé",
-    "secondaryCta": "Voir le signal",
+    "secondaryCta": "Voir l'aperçu du soutien",
     "signal": {
-      "ariaLabel": "Exemple de signal livre Beacon",
-      "eyebrow": "Aperçu du signal",
-      "title": "Guide de l'attention longue",
-      "thesis": "Un livre étrange et utile pour celles et ceux qui pensent que l'attention devient une infrastructure.",
-      "meta": "Curaté par Ari Chen. Le soutien est un signal de participation, pas un vote remboursable ni une promesse de rendement.",
+      "ariaLabel": "Exemple de recommandation de livre Beacon",
+      "eyebrow": "Aperçu de recommandation en direct",
+      "title": "L'Atlas tranquille",
+      "thesis": "Un livre patient et absorbant sur la façon dont nous dépensons notre attention.",
+      "meta": "Curaté par Ari Chen. Le soutien est un enregistrement de participation, pas un vote remboursable ni un rendement promis.",
       "stats": {
         "stake": {
           "value": "0,2 SOL",
@@ -48,7 +51,7 @@
     },
     "reasons": {
       "eyebrow": "Pourquoi essayer tôt",
-      "title": "Pour les lecteurs qui aiment trouver le signal en premier.",
+      "title": "Pour les lecteurs qui aiment trouver des livres avant tout le monde.",
       "items": {
         "early": {
           "title": "Devancer le flux",
@@ -66,13 +69,13 @@
     },
     "how": {
       "eyebrow": "Comment ça marche",
-      "title": "Ouvrir un signal. Soutenir une thèse. Laisser une trace.",
+      "title": "Ouvrir une recommandation. Soutenir une idée. Laisser une trace.",
       "description": "Beacon garde la boucle assez simple pour être comprise avant de connecter un portefeuille.",
       "steps": {
         "recommend": {
           "number": "01",
           "title": "Curater",
-          "description": "Un curateur crée le signal canonique du livre et verrouille une mise SOL documentée derrière la recommandation."
+          "description": "Un curateur crée la page du livre et verrouille une mise SOL documentée derrière la recommandation."
         },
         "support": {
           "number": "02",
@@ -82,23 +85,23 @@
         "reputation": {
           "number": "03",
           "title": "Se souvenir",
-          "description": "La page montre qui a découvert tôt et qui a soutenu le signal quand la recommandation était encore sous le radar."
+          "description": "La page montre qui a découvert tôt et qui a soutenu le livre quand il était encore sous le radar."
         }
       }
     },
     "ledger": {
-      "eyebrow": "Clarté avant signature",
-      "title": "Le moment portefeuille doit être clairement ennuyeux.",
-      "description": "Avant signature, Beacon montre l'action, le montant, la route destinataire et le réseau. Le registre fait partie de l'expérience produit, ce n'est pas un détail caché.",
-      "notice": "Le soutien n'est pas présenté comme un vote remboursable, un rendement garanti ou un produit de revenu passif.",
-      "previewEyebrow": "Aperçu du registre",
+      "eyebrow": "Aperçu clair du soutien",
+      "title": "Aperçu clair de l'action de soutien",
+      "description": "Voyez exactement ce que vous soutenez avant de signer.",
+      "notice": "Le soutien est un enregistrement de participation public, pas un vote remboursable ni un retour garanti.",
+      "previewEyebrow": "Aperçu du soutien",
       "previewTitle": "Soutenir la recommandation",
-      "previewDescription": "Aperçu représentatif pour un futur flux de soutien.",
+      "previewDescription": "Bref aperçu de l'action de soutien à venir.",
       "rows": {
         "action": {
           "label": "Action",
           "value": "Enregistrer le soutien",
-          "note": "Ajoute une participation publique à ce signal livre."
+          "note": "Ajoute un enregistrement de participation public à la page de ce livre."
         },
         "recipient": {
           "label": "Destinataire",
@@ -113,7 +116,7 @@
         "cluster": {
           "label": "Réseau",
           "value": "Devnet",
-          "note": "Le contexte réseau est explicite pour éviter les actions mainnet accidentelles."
+          "note": "Vous êtes sur un réseau de test : rien ici n'utilise de vrai SOL."
         }
       }
     },
@@ -121,6 +124,10 @@
       "eyebrow": "Accès anticipé",
       "title": "Essayez le réseau de découverte de livres avant qu'il devienne évident.",
       "cta": "Rejoindre l'accès anticipé"
+    },
+    "beaconScene": {
+      "playLabel": "Jouer l'animation Beacon",
+      "finishMessage": "Ensemble,{lineBreak} nous pouvons éclairer le chemin."
     }
   },
   "auth": {
@@ -151,7 +158,6 @@
     "passwordRequirementSpecial": "Le mot de passe doit contenir un caractère spécial.",
     "newPasswordLabel": "Nouveau mot de passe",
     "newPasswordPlaceholder": "Nouveau mot de passe",
-    "passwordResetHelp": "Les réponses de réinitialisation restent génériques pour ne pas révéler l'existence d'un compte.",
     "captchaNotice": "Protégé par CAPTCHA.",
     "socialDivider": "ou",
     "googleSignup": "S'inscrire avec Google",
@@ -162,13 +168,13 @@
     "tooManyRequestsError": "Trop de tentatives. Réessayez plus tard.",
     "submitting": "Envoi...",
     "signupTitle": "Rejoignez les premiers lecteurs qui testent Beacon.",
-    "signupDescription": "Créez votre accès anticipé au réseau de découverte centré sur les livres. Commencez avec des identifiants de compte aujourd'hui ; l'accueil portefeuille et les flux de réputation publique suivront à l'ouverture du produit.",
+    "signupDescription": "Créez votre compte Beacon pour commencer à découvrir des livres en avant-première.",
     "signupSubmit": "Créer un compte",
     "signupSuccess": "Compte créé pour {email}.",
     "signupError": "Nous n'avons pas pu créer ce compte.",
     "signupLink": "Besoin d'un accès ? S'inscrire",
     "loginTitle": "Retournez à votre compte Beacon.",
-    "loginDescription": "Connectez-vous pour garder votre place dans le réseau de découverte en accès anticipé et préparer les futurs flux curateur, soutien et portefeuille.",
+    "loginDescription": "Connectez-vous à votre compte Beacon.",
     "loginSubmit": "Connexion",
     "loginSuccess": "Connecté en tant que {email}.",
     "loginError": "Nous n'avons pas pu vous connecter.",
@@ -216,12 +222,148 @@
   "dashboard": {
     "eyebrow": "Compte prêt",
     "title": "Votre compte Beacon est actif.",
-    "description": "Ce tableau de bord d'accès anticipé confirme votre session. Les outils de découverte, curation, soutien, portefeuille et réputation arriveront quand ces flux seront approuvés et implémentés.",
+    "description": "Cette page confirme que vous êtes connecté. Commencez par la découverte de livres ci-dessous.",
     "socialAuthSuccess": "Connexion Google terminée.",
     "loading": "Confirmation de votre session...",
     "authRequired": "Connectez-vous pour voir votre compte Beacon.",
     "emailLabel": "Email",
     "usernameLabel": "Nom d'utilisateur",
-    "loginLink": "Connexion"
+    "loginLink": "Connexion",
+    "discoverTitle": "Découvrir les recommandations",
+    "discoverDescription": "Parcourez les recommandations publiques de livres et de séries, ou créez la vôtre.",
+    "discoverCta": "Découvrir",
+    "createCta": "Créer une recommandation"
+  },
+  "validation": {
+    "titleRequired": "Saisissez un titre.",
+    "titleTooLong": "Le titre doit comporter au plus 255 caractères.",
+    "creatorRequired": "Saisissez au moins un nom de créateur.",
+    "creatorTooLong": "Les noms de créateurs doivent comporter au plus 255 caractères.",
+    "descriptionTooLong": "La note du curateur doit comporter au plus 5 000 caractères.",
+    "invalidUrl": "Saisissez une URL valide commençant par https://.",
+    "tooManyCategories": "Choisissez au plus 10 catégories."
+  },
+  "recommendations": {
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "pageType": {
+      "standalone": "Œuvre autonome",
+      "series": "Série reconnue"
+    },
+    "card": {
+      "eyebrow": "Recommandation de livre",
+      "byline": "Par {creators}",
+      "supporters": "{count} soutiens",
+      "created": "Découvert le {date}",
+      "coverAlt": "Couverture illustrée pour {title}"
+    },
+    "list": {
+      "eyebrow": "Découverte",
+      "title": "Recommandations de livres",
+      "description": "Explorez les recommandations publiques créées par des curateurs qui ont verrouillé une mise derrière leur conviction. Soutenir est une participation, pas un vote remboursable ni un rendement promis.",
+      "createCta": "Créer une recommandation",
+      "filtersLabel": "Filtrer les recommandations",
+      "searchLabel": "Rechercher",
+      "searchPlaceholder": "Titre ou nom du curateur",
+      "searchHint": "La recherche requiert au moins 3 caractères.",
+      "categoryLabel": "Catégorie",
+      "categoryAll": "Toutes les catégories",
+      "orderingLabel": "Trier par",
+      "orderingNewest": "Plus récentes d'abord",
+      "orderingOldest": "Plus anciennes d'abord",
+      "orderingMostSupported": "Plus soutenues",
+      "loading": "Chargement des recommandations...",
+      "errorTitle": "Impossible de charger les recommandations.",
+      "errorDescription": "Vérifiez votre connexion et réessayez.",
+      "retry": "Réessayer",
+      "emptyTitle": "Aucune recommandation trouvée.",
+      "emptyDescription": "Aucune recommandation ne correspond à ces filtres pour le moment.",
+      "resultsLabel": "Résultats des recommandations",
+      "range": "Affichage de {first} à {last} sur {count}",
+      "paginationLabel": "Pagination",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {page} sur {total}"
+    },
+    "detail": {
+      "loadingTitle": "Chargement de la recommandation...",
+      "back": "Retour à la découverte",
+      "backToList": "Retour aux recommandations",
+      "notFoundTitle": "Recommandation introuvable.",
+      "notFoundDescription": "Cette page n'existe pas ou n'est plus disponible.",
+      "errorTitle": "Impossible de charger cette recommandation.",
+      "errorDescription": "Vérifiez votre connexion et réessayez.",
+      "canonical": "Page principale",
+      "externalLink": "Ouvrir la référence externe",
+      "creditHeading": "Crédit de découverte",
+      "discoverer": "Découvreur",
+      "currentRecommender": "Recommandant actuel",
+      "noCurrentRecommender": "Aucun recommandant actif",
+      "unknownAccount": "Compte inconnu",
+      "cycle": "Cycle de recommandation",
+      "reviewStatus": "Statut de révision",
+      "reviewStatuses": {
+        "NOT_REQUIRED": "Non requise",
+        "PENDING": "En attente de révision",
+        "APPROVED": "Approuvée",
+        "REJECTED": "Rejetée"
+      },
+      "bookmarkHeading": "Votre trace",
+      "bookmarkAdd": "Ajouter aux favoris",
+      "bookmarkRemove": "Ajouté aux favoris",
+      "bookmarkError": "Impossible de mettre à jour le favori.",
+      "bookmarkLoginPrompt": "Connectez-vous pour ajouter cette recommandation à vos favoris et garder votre propre liste de découverte.",
+      "bookmarkLoginCta": "Se connecter pour ajouter aux favoris",
+      "badgesHeading": "Badges",
+      "noBadges": "Aucun badge n'a encore été obtenu pour cette recommandation.",
+      "badgeNote": "Les badges enregistrent la participation et l'historique de découverte sur Beacon. Ils ne représentent la propriété d'aucun livre, de sa propriété intellectuelle ni de sa couverture."
+    },
+    "support": {
+      "heading": "Soutien",
+      "eyebrow": "Soutien",
+      "count": "{count} soutiens",
+      "costValue": "0,01 SOL fixe",
+      "readOnlyNote": "Chaque soutien est une contribution fixe de 0,01 SOL. Soutenir est une conviction, pas un vote remboursable, un rendement garanti ni un yield promis.",
+      "empty": "Aucun soutien enregistré pour le moment.",
+      "entry": "Soutien n°{number}"
+    },
+    "create": {
+      "pageTitle": "Créer une recommandation · Beacon",
+      "eyebrow": "Nouvelle recommandation",
+      "title": "Créer une recommandation de livre.",
+      "description": "Une page par œuvre ou par série reconnue. Votre nom reste attaché en tant que découvreur, et la mise du curateur doit être activée avant que la page ne passe en actif.",
+      "loading": "Vérification de votre session...",
+      "authRequired": "Connectez-vous pour créer une recommandation.",
+      "loginCta": "Connexion",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "Le titre du livre",
+      "creatorLabel": "Noms des créateurs",
+      "creatorPlaceholder": "Ursula K. Le Guin",
+      "creatorHelp": "Indiquez tous les auteurs ou créateurs, tels que crédités sur l'œuvre.",
+      "pageTypeLabel": "Type de page",
+      "pageTypeStandaloneHelp": "Une page pour une œuvre autonome unique.",
+      "pageTypeSeriesHelp": "Une page représentant l'ensemble de la série reconnue.",
+      "descriptionLabel": "Note du curateur",
+      "descriptionHelp": "Pourquoi cette œuvre mérite-t-elle l'attention avant de devenir évidente ?",
+      "descriptionPlaceholder": "Ce qui rend cette recommandation digne d'un premier regard...",
+      "externalUrlLabel": "Lien de référence externe",
+      "externalUrlHelp": "Un lien facultatif vers la fiche du livre chez un catalogue ou un éditeur.",
+      "externalUrlPlaceholder": "https://",
+      "coverUrlLabel": "URL de l'image de couverture",
+      "coverUrlHelp": "Un lien direct facultatif vers une couverture que vous avez le droit d'utiliser.",
+      "coverUrlPlaceholder": "https://",
+      "categoriesLabel": "Catégories",
+      "categoriesHelp": "Choisissez les genres qui décrivent cette œuvre.",
+      "categoriesPlaceholder": "Choisir des catégories",
+      "canonicalLabel": "Page principale de cette œuvre",
+      "canonicalHelp": "Il n'existe qu'une page principale par titre et ensemble de créateurs ; les doublons sont rejetés pour révision.",
+      "submit": "Créer la recommandation",
+      "submitting": "Création...",
+      "cancel": "Annuler",
+      "errorFallback": "La recommandation n'a pas pu être créée.",
+      "activationNote": "La création enregistre la page comme inactive. Son activation nécessite de connecter un portefeuille pour verrouiller la mise du curateur de 0,2 SOL, ce qui n'est pas encore disponible."
+    }
   }
 }

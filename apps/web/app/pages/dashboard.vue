@@ -80,6 +80,32 @@ const socialAuthSucceeded = computed(() => route.query.social_auth === 'success'
         </div>
       </dl>
 
+      <section
+        class="mt-8 rounded-xl border border-rule bg-paper p-5"
+        :aria-label="t('dashboard.discoverTitle')"
+      >
+        <h2 class="text-lg font-semibold text-ink">
+          {{ t('dashboard.discoverTitle') }}
+        </h2>
+        <p class="mt-2 text-sm leading-6 text-ink-muted">
+          {{ t('dashboard.discoverDescription') }}
+        </p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <UButton
+            :to="localePath('/recommendations')"
+            :label="t('dashboard.discoverCta')"
+            icon="i-lucide-compass"
+            color="neutral"
+            variant="outline"
+          />
+          <UButton
+            :to="localePath('/recommendations/create')"
+            :label="t('dashboard.createCta')"
+            icon="i-lucide-plus"
+          />
+        </div>
+      </section>
+
       <div
         v-if="accountStore.error"
         class="mt-6"

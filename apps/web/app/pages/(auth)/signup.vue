@@ -15,7 +15,7 @@ async function goToVerification(email: string) {
 }
 
 async function startGoogleSignup() {
-  await startGoogleAuth({ next: '/dashboard' })
+  await startGoogleAuth({ next: localePath('/dashboard') })
 }
 </script>
 

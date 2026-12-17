@@ -189,13 +189,6 @@ const {
     </UFormField>
 
     <p
-      v-if="isPasswordReset || isPasswordResetConfirm"
-      class="text-sm leading-6 text-ink-muted"
-    >
-      {{ t('auth.passwordResetHelp') }}
-    </p>
-
-    <p
       v-if="captchaEnabled"
       class="text-xs leading-5 text-ink-faint"
     >

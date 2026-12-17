@@ -60,6 +60,7 @@ Templates live in `plans/templates/`.
 |------| --- |-----------|
 | 0018 | [Recommendation lifecycle API](0018-recommendation-lifecycle-api.md) | Completed |
 | 0019 | [Factory boy postgeneration deprecation](0019-factory-boy-postgeneration-deprecation.md) | Draft |
+| 0020 | [Frontend recommendation discovery and creation](0020-frontend-recommendation-discovery.md) | Completed |
 
 ## Completed Plans
 

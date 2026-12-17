@@ -43,6 +43,8 @@ type PasswordRequirement = {
 
 export function useEmailAuthForm(options: UseEmailAuthFormOptions) {
   const { t } = useI18n()
+  const route = useRoute()
+  const localePath = useLocalePath()
   const { apiFetch } = useApiFetch()
   const { getApiErrorData, getApiErrorMessage } = useApiErrorMessage()
   const { executeCaptcha } = useCapToken()
@@ -245,7 +247,12 @@ export function useEmailAuthForm(options: UseEmailAuthFormOptions) {
       })
       if (isLogin.value) {
         await accountStore.fetchAccount()
-        await navigateTo('/dashboard')
+        // Return the visitor to the page that sent them to login (the auth
+        // middleware sets `?redirect=`); fall back to the localized
+        // dashboard so the locale is not silently dropped.
+        await navigateTo(
+          sanitizeLocalRedirect(route.query.redirect) ?? localePath('/dashboard')
+        )
       }
       if (options.clearOnSuccess) {
         clearFields()

@@ -244,7 +244,9 @@ const ledgerRows = computed(() => [
       />
     </section>
 
-    <section class="beacon-container pb-16 sm:pb-24">
+    <BeaconScene />
+
+    <section class="beacon-container py-16 sm:py-24">
       <div class="rounded-2xl border border-rule bg-ink p-7 text-paper sm:p-10 lg:flex lg:items-end lg:justify-between lg:gap-10">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-paper/70">

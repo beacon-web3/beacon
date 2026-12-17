@@ -27,7 +27,11 @@ async function goToVerification(email: string) {
 }
 
 async function startGoogleLogin() {
-  await startGoogleAuth({ next: '/dashboard' })
+  // Mirror the email flow: return to the page behind the login wall that
+  // sent the visitor here (`?redirect=`), validated as a same-site path.
+  await startGoogleAuth({
+    next: sanitizeLocalRedirect(route.query.redirect) ?? localePath('/dashboard')
+  })
 }
 </script>
 

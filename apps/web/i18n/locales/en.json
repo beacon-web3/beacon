@@ -5,32 +5,35 @@
   },
   "nav": {
     "home": "Beacon home",
-    "problem": "Signal",
+    "problem": "Recommendation",
     "howItWorks": "How it works",
     "roadmap": "Roadmap",
-    "ledger": "Ledger",
+    "supportPreview": "Support preview",
     "login": "Log in",
     "signup": "Join early access",
     "joinWaitlist": "Join the waitlist",
     "changeLanguage": "Change language",
     "dashboard": "Dashboard",
-    "logout": "Log out"
+    "logout": "Log out",
+    "discover": "Discover",
+    "create": "Create",
+    "menu": "Navigation menu"
   },
   "footer": {
     "description": "Beacon is a books-first discovery and reputation network. Participation records conviction and curation history; it is not a promise of profit or passive yield."
   },
   "home": {
-    "badge": "Early book signals",
-    "title": "Find the books before everyone else does.",
-    "description": "Beacon is an early-access discovery network for readers who like trying new ideas first. Curators open book signals, supporters record conviction, and reputation forms in public.",
+    "badge": "Early book picks",
+    "title": "Discover hidden literary gems before they trend.",
+    "description": "Explore curated books before they go mainstream.",
     "primaryCta": "Join early access",
-    "secondaryCta": "See the signal",
+    "secondaryCta": "See a support preview",
     "signal": {
-      "ariaLabel": "Example Beacon book signal",
-      "eyebrow": "Live signal preview",
-      "title": "The Long Attention Field Guide",
-      "thesis": "A strange, useful book for people who think attention is becoming infrastructure.",
-      "meta": "Curated by Ari Chen. Support is a participation signal, not a refundable vote or promised return.",
+      "ariaLabel": "Example Beacon book recommendation",
+      "eyebrow": "Live recommendation preview",
+      "title": "The Quiet Atlas",
+      "thesis": "A patient, absorbing book about how we spend our attention.",
+      "meta": "Curated by Ari Chen. Support is a participation record, not a refundable vote or promised return.",
       "stats": {
         "stake": {
           "value": "0.2 SOL",
@@ -48,7 +51,7 @@
     },
     "reasons": {
       "eyebrow": "Why try it early",
-      "title": "For readers who like finding the signal first.",
+      "title": "For readers who like to find books before everyone else.",
       "items": {
         "early": {
           "title": "Beat the feed",
@@ -66,13 +69,13 @@
     },
     "how": {
       "eyebrow": "How it works",
-      "title": "Open a signal. Back a thesis. Leave a record.",
+      "title": "Open a recommendation. Back an idea. Leave a record.",
       "description": "Beacon keeps the loop small enough to understand before you connect a wallet.",
       "steps": {
         "recommend": {
           "number": "01",
           "title": "Curate",
-          "description": "A curator creates the canonical book signal and locks a documented SOL stake behind the recommendation."
+          "description": "A curator creates the book’s page and locks a documented SOL stake behind the recommendation."
         },
         "support": {
           "number": "02",
@@ -82,23 +85,23 @@
         "reputation": {
           "number": "03",
           "title": "Remember",
-          "description": "The page shows who discovered early and who backed the signal while the recommendation was still under the radar."
+          "description": "The page shows who discovered early and who backed the book while it was still under the radar."
         }
       }
     },
     "ledger": {
-      "eyebrow": "Pre-signing clarity",
-      "title": "The wallet moment should feel boringly clear.",
-      "description": "Before signing, Beacon shows the action, amount, recipient route, and network. The ledger is part of the product experience, not a hidden implementation detail.",
-      "notice": "Support is not presented as a refundable vote, guaranteed return, or passive yield product.",
-      "previewEyebrow": "Ledger preview",
+      "eyebrow": "Clear support preview",
+      "title": "Clear support action preview",
+      "description": "See exactly what you’re supporting before you sign.",
+      "notice": "Support is a public participation record, not a refundable vote or guaranteed return.",
+      "previewEyebrow": "Support preview",
       "previewTitle": "Support recommendation",
-      "previewDescription": "Representative preview for a future support flow.",
+      "previewDescription": "Brief preview of the upcoming support action.",
       "rows": {
         "action": {
           "label": "Action",
           "value": "Record support",
-          "note": "Adds public participation to this book signal."
+          "note": "Adds a public participation record to this book’s page."
         },
         "recipient": {
           "label": "Recipient",
@@ -113,7 +116,7 @@
         "cluster": {
           "label": "Cluster",
           "value": "Devnet",
-          "note": "Network context is explicit to avoid accidental mainnet actions."
+          "note": "You’re on a test network, so nothing here uses real SOL."
         }
       }
     },
@@ -121,6 +124,10 @@
       "eyebrow": "Early access",
       "title": "Try the book discovery network before it is obvious.",
       "cta": "Join early access"
+    },
+    "beaconScene": {
+      "playLabel": "Play the Beacon animation",
+      "finishMessage": "Together,{lineBreak} we can light the way."
     }
   },
   "auth": {
@@ -151,7 +158,6 @@
     "passwordRequirementSpecial": "Password must include a special character.",
     "newPasswordLabel": "New password",
     "newPasswordPlaceholder": "New password",
-    "passwordResetHelp": "Password reset responses are intentionally generic so account existence is not exposed.",
     "captchaNotice": "Protected by CAPTCHA.",
     "socialDivider": "or",
     "googleSignup": "Sign up with Google",
@@ -162,13 +168,13 @@
     "tooManyRequestsError": "Too many attempts. Try again later.",
     "submitting": "Submitting...",
     "signupTitle": "Join the first readers testing Beacon.",
-    "signupDescription": "Create early access for the books-first discovery network. Start with account credentials today; wallet onboarding and public reputation flows will follow as the product opens.",
+    "signupDescription": "Create your Beacon account to start discovering books early.",
     "signupSubmit": "Create account",
     "signupSuccess": "Account created for {email}.",
     "signupError": "We could not create that account.",
     "signupLink": "Need early access? Sign up",
     "loginTitle": "Return to your Beacon account.",
-    "loginDescription": "Log in to keep your place in the early-access discovery network and prepare for future curator, supporter, and wallet flows.",
+    "loginDescription": "Log in to your Beacon account.",
     "loginSubmit": "Log in",
     "loginSuccess": "Logged in as {email}.",
     "loginError": "We could not log you in.",
@@ -216,12 +222,148 @@
   "dashboard": {
     "eyebrow": "Account ready",
     "title": "Your Beacon account is active.",
-    "description": "This early-access dashboard confirms your session. Book discovery, curation, support, wallet, and reputation tools will arrive as those flows are approved and implemented.",
+    "description": "This page confirms you’re signed in. Start with book discovery below.",
     "socialAuthSuccess": "Google sign-in completed.",
     "loading": "Confirming your session...",
     "authRequired": "Log in to view your Beacon account.",
     "emailLabel": "Email",
     "usernameLabel": "Username",
-    "loginLink": "Log in"
+    "loginLink": "Log in",
+    "discoverTitle": "Discover recommendations",
+    "discoverDescription": "Browse public book and series recommendations, or create one of your own.",
+    "discoverCta": "Discover",
+    "createCta": "Create recommendation"
+  },
+  "validation": {
+    "titleRequired": "Enter a title.",
+    "titleTooLong": "Title must be 255 characters or fewer.",
+    "creatorRequired": "Enter at least one creator name.",
+    "creatorTooLong": "Creator names must be 255 characters or fewer.",
+    "descriptionTooLong": "Curator note must be 5,000 characters or fewer.",
+    "invalidUrl": "Enter a valid URL including https://.",
+    "tooManyCategories": "Choose at most 10 categories."
+  },
+  "recommendations": {
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "pageType": {
+      "standalone": "Standalone work",
+      "series": "Recognized series"
+    },
+    "card": {
+      "eyebrow": "Book recommendation",
+      "byline": "By {creators}",
+      "supporters": "{count} supporters",
+      "created": "Discovered {date}",
+      "coverAlt": "Cover placeholder for {title}"
+    },
+    "list": {
+      "eyebrow": "Discovery",
+      "title": "Book recommendations",
+      "description": "Explore public recommendations created by curators who locked stake behind their conviction. Support is participation, not a refundable vote or promised return.",
+      "createCta": "Create recommendation",
+      "filtersLabel": "Filter recommendations",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Title or curator name",
+      "searchHint": "Search needs at least 3 characters.",
+      "categoryLabel": "Category",
+      "categoryAll": "All categories",
+      "orderingLabel": "Sort by",
+      "orderingNewest": "Newest first",
+      "orderingOldest": "Oldest first",
+      "orderingMostSupported": "Most supported",
+      "loading": "Loading recommendations...",
+      "errorTitle": "Recommendations could not be loaded.",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "emptyTitle": "No recommendations found.",
+      "emptyDescription": "No recommendation matches these filters yet.",
+      "resultsLabel": "Recommendation results",
+      "range": "Showing {first}\u2013{last} of {count}",
+      "paginationLabel": "Pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {total}"
+    },
+    "detail": {
+      "loadingTitle": "Loading recommendation...",
+      "back": "Back to discover",
+      "backToList": "Back to recommendations",
+      "notFoundTitle": "Recommendation not found.",
+      "notFoundDescription": "This page does not exist or is no longer available.",
+      "errorTitle": "This recommendation could not be loaded.",
+      "errorDescription": "Check your connection and try again.",
+      "canonical": "Main page",
+      "externalLink": "Open original reference",
+      "creditHeading": "Discoverer credit",
+      "discoverer": "Discoverer",
+      "currentRecommender": "Current recommender",
+      "noCurrentRecommender": "No active recommender",
+      "unknownAccount": "Unknown account",
+      "cycle": "Recommendation cycle",
+      "reviewStatus": "Review status",
+      "reviewStatuses": {
+        "NOT_REQUIRED": "Not required",
+        "PENDING": "Pending review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "bookmarkHeading": "Your record",
+      "bookmarkAdd": "Bookmark",
+      "bookmarkRemove": "Bookmarked",
+      "bookmarkError": "The bookmark could not be updated.",
+      "bookmarkLoginPrompt": "Log in to bookmark this recommendation and keep your own discovery list.",
+      "bookmarkLoginCta": "Log in to bookmark",
+      "badgesHeading": "Badges",
+      "noBadges": "No badges have been earned for this recommendation yet.",
+      "badgeNote": "Badges record Beacon participation and discovery history. They do not represent ownership of a book, its intellectual property, or its cover art."
+    },
+    "support": {
+      "heading": "Support",
+      "eyebrow": "Support",
+      "count": "{count} supporters",
+      "costValue": "0.01 SOL fixed",
+      "readOnlyNote": "Each support contribution is a fixed 0.01 SOL. Support is conviction, not a refundable vote, guaranteed return, or promised yield.",
+      "empty": "No supports have been recorded yet.",
+      "entry": "Supporter #{number}"
+    },
+    "create": {
+      "pageTitle": "Create a recommendation \u00b7 Beacon",
+      "eyebrow": "New recommendation",
+      "title": "Create a book recommendation.",
+      "description": "One page per work or recognized series. Your name stays attached as the discoverer, and the curator stake must be activated before the page goes live.",
+      "loading": "Checking your session...",
+      "authRequired": "Log in to create a recommendation.",
+      "loginCta": "Log in",
+      "titleLabel": "Title",
+      "titlePlaceholder": "The book title",
+      "creatorLabel": "Creator names",
+      "creatorPlaceholder": "Ursula K. Le Guin",
+      "creatorHelp": "List every author or creator, exactly as the work credits them.",
+      "pageTypeLabel": "Page type",
+      "pageTypeStandaloneHelp": "One page for a single standalone work.",
+      "pageTypeSeriesHelp": "One page representing the whole recognized series.",
+      "descriptionLabel": "Curator note",
+      "descriptionHelp": "Why does this work deserve attention before it becomes obvious?",
+      "descriptionPlaceholder": "What makes this recommendation worth an early look...",
+      "externalUrlLabel": "External reference link",
+      "externalUrlHelp": "An optional link to the book's catalog or publisher page.",
+      "externalUrlPlaceholder": "https://",
+      "coverUrlLabel": "Cover image URL",
+      "coverUrlHelp": "An optional direct link to a cover image you have rights to use.",
+      "coverUrlPlaceholder": "https://",
+      "categoriesLabel": "Categories",
+      "categoriesHelp": "Pick the genres that describe this work.",
+      "categoriesPlaceholder": "Choose categories",
+      "canonicalLabel": "Main page for this work",
+      "canonicalHelp": "There is only one main page per title and creator set; duplicates are rejected for review.",
+      "submit": "Create recommendation",
+      "submitting": "Creating...",
+      "cancel": "Cancel",
+      "errorFallback": "The recommendation could not be created.",
+      "activationNote": "Creating saves the page as inactive. Activating it requires connecting a wallet to lock the 0.2 SOL curator stake, which isn’t available yet."
+    }
   }
 }

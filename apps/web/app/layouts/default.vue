@@ -6,9 +6,13 @@ const accountStore = useAccountStore()
 const homeSectionPath = (hash: string) => `${localePath('/')}${hash}`
 
 const navLinks = computed(() => [
+  { label: t('nav.discover'), to: localePath('/recommendations') },
   { label: t('nav.problem'), to: homeSectionPath('#signal') },
   { label: t('nav.howItWorks'), to: homeSectionPath('#how-it-works') },
-  { label: t('nav.ledger'), to: homeSectionPath('#ledger') }
+  { label: t('nav.supportPreview'), to: homeSectionPath('#ledger') },
+  ...(accountStore.isLoggedIn
+    ? [{ label: t('nav.create'), to: localePath('/recommendations/create') }]
+    : [])
 ])
 
 async function handleLogout() {
@@ -25,10 +29,16 @@ onMounted(() => {
 <template>
   <UHeader
     class="border-b border-rule/80 bg-paper/86 backdrop-blur-xl"
+    :menu="{ title: t('nav.menu'), description: '' }"
     :ui="{
       container: 'beacon-container h-16',
       left: 'min-w-0',
-      center: 'hidden md:flex',
+      // The desktop nav appears at lg, matching the menu toggle's
+      // `lg:hidden`: between md and lg the full row (logo, five links,
+      // language/theme/login/CTA) is wider than the viewport and overflowed
+      // the header, especially after the Ledger link became Support
+      // preview. Below lg the panel's own nav covers those links.
+      center: 'hidden lg:flex',
       right: 'gap-2'
     }"
   >
@@ -48,6 +58,40 @@ onMounted(() => {
       class="justify-center"
     />
 
+    <template #body>
+      <!-- Mobile menu panel: the desktop bar (center slot) is hidden on
+           small viewports, so the panel needs its own nav links. -->
+      <UNavigationMenu
+        orientation="vertical"
+        :items="navLinks"
+        variant="link"
+        color="neutral"
+      />
+
+      <!-- The panel can open below the lg breakpoint (the toggle is
+           `lg:hidden`), so the account actions live here instead of the
+           reused right slot, which would overflow the panel header. -->
+      <UButton
+        v-if="accountStore.isLoggedIn"
+        class="mt-4 lg:hidden"
+        :to="localePath('/dashboard')"
+        :label="t('nav.dashboard')"
+        color="neutral"
+        variant="soft"
+        block
+      />
+
+      <UButton
+        v-if="accountStore.isLoggedIn"
+        class="mt-2 lg:hidden"
+        :label="t('nav.logout')"
+        color="neutral"
+        variant="outline"
+        block
+        @click="handleLogout"
+      />
+    </template>
+
     <template #right>
       <LanguageSwitcher />
 
@@ -58,17 +102,28 @@ onMounted(() => {
 
       <template v-if="accountStore.isLoggedIn">
         <UButton
+          class="hidden lg:inline-flex"
+          :to="localePath('/recommendations/create')"
+          :label="t('nav.create')"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-plus"
+        />
+
+        <UButton
+          class="hidden lg:inline-flex"
           :to="localePath('/dashboard')"
           :label="t('nav.dashboard')"
           color="neutral"
           variant="ghost"
         />
 
-        <span class="text-sm font-medium text-ink-muted max-w-[10rem] truncate">
+        <span class="hidden lg:inline text-sm font-medium text-ink-muted max-w-[10rem] truncate">
           {{ accountStore.account?.username }}
         </span>
 
         <UButton
+          class="hidden lg:inline-flex"
           :label="t('nav.logout')"
           color="neutral"
           variant="ghost"

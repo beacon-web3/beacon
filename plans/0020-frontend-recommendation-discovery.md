@@ -2,7 +2,27 @@
 
 ## Status
 
-Draft
+Completed
+
+## Verification (2026-10-15)
+
+- Web gates: `pnpm lint`, `pnpm typecheck`, and `pnpm build` pass in `apps/web`.
+- Playwright: `pnpm test:e2e` — 31/31 pass (recommendations, auth, smoke).
+- Backend: `pytest` — 529 passed, including the new categories tests and CORS
+  regression tests.
+- Real-stack browser pass against the running Django API and Nuxt dev server:
+  SSR discovery list with real data, category filter, detail page (anonymous
+  and authenticated), French locale, pagination with shareable `?page=` URLs,
+  login (captcha PoW + session), create-form client validation, a real create
+  submission (CSRF + Idempotency-Key preflight), bookmark toggle in both
+  directions, the not-found state, and the canonical-duplicate rejection (a
+  canonical submit for a title/creator set that already has a canonical page
+  renders the API error on the form while a non-canonical duplicate is
+  accepted).
+- Integration defects found and fixed during verification are recorded in
+  `CHANGELOG.md` (CORS credentialed requests and `Idempotency-Key`
+  allow-listing, 404 detection through `useAsyncData`'s wrapped errors, and the
+  missing `h3` dependency behind the captcha redeem route).
 
 ## Linked Specs
 
@@ -82,14 +102,14 @@ schema for the create form, in `apps/web/app/types/recommendations.ts`.
 
 Acceptance criteria:
 
-- [ ] Types match the API: `RecommendationSummary` (id, title, creator_names, content_type, page_type, status, support_count, categories, cover_image_url, created_at), `RecommendationDetail` (adds creator, current_recommender, description, external_reference_url, is_canonical, metadata + reserved fields), list envelope `{ results, count, page, page_size }`.
-- [ ] Enums match backend choices: `PageType` = `STANDALONE_WORK | RECOGNIZED_SERIES`, `ContentType` = `BOOK | MOVIE | SERIES | PODCAST | GAME | APP | TECH`, `Status` from the API.
-- [ ] `CreateRecommendationSchema` (zod) validates: title/creator_names required non-empty, page_type in enum, optional description/external_reference_url/cover_image_url, categories as id array, is_canonical boolean.
+- [x] Types match the API: `RecommendationSummary` (id, title, creator_names, content_type, page_type, status, support_count, categories, cover_image_url, created_at), `RecommendationDetail` (adds creator, current_recommender, description, external_reference_url, is_canonical, metadata + reserved fields), list envelope `{ results, count, page, page_size }`.
+- [x] Enums match backend choices: `PageType` = `STANDALONE_WORK | RECOGNIZED_SERIES`, `ContentType` = `BOOK | MOVIE | SERIES | PODCAST | GAME | APP | TECH`, `Status` from the API.
+- [x] `CreateRecommendationSchema` (zod) validates: title/creator_names required non-empty, page_type in enum, optional description/external_reference_url/cover_image_url, categories as id array, is_canonical boolean.
 
 Verification:
 
-- [ ] `pnpm typecheck` passes in `apps/web`.
-- [ ] Manual check: types compile against a real `GET /api/recommendations/` response shape.
+- [x] `pnpm typecheck` passes in `apps/web`.
+- [x] Manual check: types compile against a real `GET /api/recommendations/` response shape.
 
 Files likely touched:
 
@@ -107,15 +127,15 @@ style already used by `useSocialAuthStart`/`account` store.
 
 Acceptance criteria:
 
-- [ ] Methods exist: `listRecommendations(params)`, `getRecommendation(id)`, `createRecommendation(input)`, `updateRecommendation(id, patch)`, `listSupports(id)`, `listBadges(id)`, `bookmark(id)`.
-- [ ] List params typed (page, page_size, search, category, ordering, status, page_type, creator) and serialized as query strings.
-- [ ] Errors propagate as `ApiFetchError` (callers read `statusCode`/`data`); no swallowed errors.
-- [ ] No new HTTP client or dependency added.
+- [x] Methods exist: `listRecommendations(params)`, `getRecommendation(id)`, `createRecommendation(input)`, `updateRecommendation(id, patch)`, `listSupports(id)`, `listBadges(id)`, `bookmark(id)`.
+- [x] List params typed (page, page_size, search, category, ordering, status, page_type, creator) and serialized as query strings.
+- [x] Errors propagate as `ApiFetchError` (callers read `statusCode`/`data`); no swallowed errors.
+- [x] No new HTTP client or dependency added.
 
 Verification:
 
-- [ ] `pnpm typecheck` passes.
-- [ ] Manual check against running API: `listRecommendations({})` returns the envelope and `getRecommendation(id)` returns summary/detail.
+- [x] `pnpm typecheck` passes.
+- [x] Manual check against running API: `listRecommendations({})` returns the envelope and `getRecommendation(id)` returns summary/detail.
 
 Files likely touched:
 
@@ -133,15 +153,15 @@ create form can list categories. Expose `id`, `name`, `slug` (optionally
 
 Acceptance criteria:
 
-- [ ] `GET /api/categories/` is public (AllowAny) and returns active categories only.
-- [ ] Response fields: `id`, `name`, `slug` (+ `content_type` when set); ordered by name.
-- [ ] Optional `?content_type=BOOK` filter supported.
-- [ ] Registered in `apps/api/recommendations/urls.py`; one serializer test covers the response shape and active-only filtering.
+- [x] `GET /api/categories/` is public (AllowAny) and returns active categories only.
+- [x] Response fields: `id`, `name`, `slug` (+ `content_type` when set); ordered by name.
+- [x] Optional `?content_type=BOOK` filter supported.
+- [x] Registered in `apps/api/recommendations/urls.py`; one serializer test covers the response shape and active-only filtering.
 
 Verification:
 
-- [ ] `bash scripts/test-postgres.sh tests/recommendations -q` passes (workdir `apps/api`).
-- [ ] Manual check: `curl http://127.0.0.1:8000/api/categories/` returns the list.
+- [x] `bash scripts/test-postgres.sh tests/recommendations -q` passes (workdir `apps/api`).
+- [x] Manual check: `curl http://127.0.0.1:8000/api/categories/` returns the list.
 
 Files likely touched:
 
@@ -165,15 +185,15 @@ cover_image_url, created_at) with a link to the detail page; reuse
 
 Acceptance criteria:
 
-- [ ] Displays all summary fields; empty categories and missing cover image render gracefully.
-- [ ] Whole card is a NuxtLink (locale-aware) to `/recommendations/:id`.
-- [ ] Status shown with non-color-only indicator (badge text + icon), accessible label.
-- [ ] Uses design tokens; no inline hex/pixel values.
+- [x] Displays all summary fields; empty categories and missing cover image render gracefully.
+- [x] Whole card is a NuxtLink (locale-aware) to `/recommendations/:id`.
+- [x] Status shown with non-color-only indicator (badge text + icon), accessible label.
+- [x] Uses design tokens; no inline hex/pixel values.
 
 Verification:
 
-- [ ] `pnpm typecheck` and `pnpm lint` pass.
-- [ ] Manual check in dev against real data: card renders, link navigates.
+- [x] `pnpm typecheck` and `pnpm lint` pass.
+- [x] Manual check in dev against real data: card renders, link navigates.
 
 Files likely touched:
 
@@ -192,16 +212,16 @@ controls, and loading/empty/error states.
 
 Acceptance criteria:
 
-- [ ] Page is public (no auth redirect); first load renders server-side.
-- [ ] Filters: free-text search (min length), category slug, ordering (`-support_count`, `created_at`, `-created_at`), reflected in page query params so URL is shareable.
-- [ ] Pagination matches the envelope (`count`, `page`, `page_size`); skeleton loading state, explicit empty state, and error state with retry.
-- [ ] Category select options come from `GET /api/categories/` (Task 3).
-- [ ] `createRecommendation` target link visible for authenticated users.
+- [x] Page is public (no auth redirect); first load renders server-side.
+- [x] Filters: free-text search (min length), category slug, ordering (`-support_count`, `created_at`, `-created_at`), reflected in page query params so URL is shareable.
+- [x] Pagination matches the envelope (`count`, `page`, `page_size`); skeleton loading state, explicit empty state, and error state with retry.
+- [x] Category select options come from `GET /api/categories/` (Task 3).
+- [x] `createRecommendation` target link visible for authenticated users.
 
 Verification:
 
-- [ ] `pnpm typecheck` and `pnpm lint` pass; `pnpm build` succeeds.
-- [ ] Manual check: browse with filters/pagination, share URL preserves state.
+- [x] `pnpm typecheck` and `pnpm lint` pass; `pnpm build` succeeds.
+- [x] Manual check: browse with filters/pagination, share URL preserves state.
 
 Files likely touched:
 
@@ -223,16 +243,16 @@ for authenticated users.
 
 Acceptance criteria:
 
-- [ ] Anonymous view uses summary response; authenticated view uses detail (creator/current_recommender rendered via account ref).
-- [ ] Support section is read-only and shows the fixed `0.01 SOL` cost copy only as informational text — NO support action (wallet out of scope).
-- [ ] Badge preview renders public badges; copy states badges represent Beacon participation, not book ownership.
-- [ ] Bookmark POST works for authenticated users and reflects state; unauthenticated users see a login prompt instead.
-- [ ] Loading, empty, and error (404) states handled.
+- [x] Anonymous view uses summary response; authenticated view uses detail (creator/current_recommender rendered via account ref).
+- [x] Support section is read-only and shows the fixed `0.01 SOL` cost copy only as informational text — NO support action (wallet out of scope).
+- [x] Badge preview renders public badges; copy states badges represent Beacon participation, not book ownership.
+- [x] Bookmark POST works for authenticated users and reflects state; unauthenticated users see a login prompt instead.
+- [x] Loading, empty, and error (404) states handled.
 
 Verification:
 
-- [ ] `pnpm typecheck` and `pnpm lint` pass.
-- [ ] Manual check: anon and authed views, bookmark toggles, 404 state.
+- [x] `pnpm typecheck` and `pnpm lint` pass.
+- [x] Manual check: anon and authed views, bookmark toggles, 404 state.
 
 Files likely touched:
 
@@ -253,14 +273,14 @@ users.
 
 Acceptance criteria:
 
-- [ ] Default layout nav shows Discover (public) and, for authenticated users, Create link.
-- [ ] Dashboard links to the discovery list and the create page.
-- [ ] Links are locale-aware (`useLocalePath`).
+- [x] Default layout nav shows Discover (public) and, for authenticated users, Create link.
+- [x] Dashboard links to the discovery list and the create page.
+- [x] Links are locale-aware (`useLocalePath`).
 
 Verification:
 
-- [ ] `pnpm lint` passes.
-- [ ] Manual check: nav renders, links work for anon and authed states.
+- [x] `pnpm lint` passes.
+- [x] Manual check: nav renders, links work for anon and authed states.
 
 Files likely touched:
 
@@ -282,15 +302,15 @@ canonical-duplicate 400).
 
 Acceptance criteria:
 
-- [ ] Fields: title, creator_names, page_type (segmented STANDALONE_WORK / RECOGNIZED_SERIES), description, external_reference_url, cover_image_url, categories (multi-select), is_canonical (advanced toggle).
-- [ ] Client validation via zod; field-level errors rendered accessibly.
-- [ ] Server `ApiFetchError` errors rendered (e.g. canonical duplicate, invalid category scoping); submitting twice is prevented while pending.
-- [ ] No wallet/stake UI — activation remains out of scope; success navigates to the new detail page.
+- [x] Fields: title, creator_names, page_type (segmented STANDALONE_WORK / RECOGNIZED_SERIES), description, external_reference_url, cover_image_url, categories (multi-select), is_canonical (advanced toggle).
+- [x] Client validation via zod; field-level errors rendered accessibly.
+- [x] Server `ApiFetchError` errors rendered (e.g. canonical duplicate, invalid category scoping); submitting twice is prevented while pending.
+- [x] No wallet/stake UI — activation remains out of scope; success navigates to the new detail page.
 
 Verification:
 
-- [ ] `pnpm typecheck` and `pnpm lint` pass.
-- [ ] Manual check: invalid submit shows field errors; valid submit redirects; duplicate canonical title shows the API error.
+- [x] `pnpm typecheck` and `pnpm lint` pass.
+- [x] Manual check: invalid submit shows field errors; valid submit redirects; duplicate canonical title shows the API error.
 
 Files likely touched:
 
@@ -309,14 +329,14 @@ render the form after account fetch resolves.
 
 Acceptance criteria:
 
-- [ ] Anonymous users are redirected to `/login?redirect=/recommendations/create`.
-- [ ] Authenticated users see the form; account state determines render (pending/error states reused from dashboard pattern).
-- [ ] Page uses default layout and existing design conventions.
+- [x] Anonymous users are redirected to `/login?redirect=/recommendations/create`.
+- [x] Authenticated users see the form; account state determines render (pending/error states reused from dashboard pattern).
+- [x] Page uses default layout and existing design conventions.
 
 Verification:
 
-- [ ] `pnpm lint` and `pnpm typecheck` pass.
-- [ ] Manual check: anon redirect, authed form renders.
+- [x] `pnpm lint` and `pnpm typecheck` pass.
+- [x] Manual check: anon redirect, authed form renders.
 
 Files likely touched:
 
@@ -336,14 +356,14 @@ and French entries, matching existing locale structure and writing style.
 
 Acceptance criteria:
 
-- [ ] No raw user-facing strings in new components/pages (all via `t()`).
-- [ ] Both `en.json` and `fr.json` updated; keys consistent.
-- [ ] Guardrail wording (support cost informational copy, badge = participation, discovery-network positioning) matches product copy constraints.
+- [x] No raw user-facing strings in new components/pages (all via `t()`).
+- [x] Both `en.json` and `fr.json` updated; keys consistent.
+- [x] Guardrail wording (support cost informational copy, badge = participation, discovery-network positioning) matches product copy constraints.
 
 Verification:
 
-- [ ] `pnpm lint` passes.
-- [ ] Manual check: switch locale, new pages render in French without missing keys.
+- [x] `pnpm lint` passes.
+- [x] Manual check: switch locale, new pages render in French without missing keys.
 
 Files likely touched:
 
@@ -362,14 +382,14 @@ create happy path, and anonymous create redirect.
 
 Acceptance criteria:
 
-- [ ] Spec: discovery list loads and shows recommendations; category filter narrows results.
-- [ ] Spec: anonymous access to `/recommendations/create` redirects to login.
-- [ ] Spec: authenticated user creates a recommendation and is redirected to its detail page.
-- [ ] Existing specs continue to pass.
+- [x] Spec: discovery list loads and shows recommendations; category filter narrows results.
+- [x] Spec: anonymous access to `/recommendations/create` redirects to login.
+- [x] Spec: authenticated user creates a recommendation and is redirected to its detail page.
+- [x] Existing specs continue to pass.
 
 Verification:
 
-- [ ] `pnpm test:e2e` passes (Playwright).
+- [x] `pnpm test:e2e` passes (Playwright).
 
 Files likely touched:
 
@@ -388,13 +408,13 @@ discovery/creation feature and register this plan as active in
 
 Acceptance criteria:
 
-- [ ] `CHANGELOG.md` has an entry under Unreleased covering discovery, detail, create pages, categories endpoint, and the read-only support/badges surfaces.
-- [ ] `plans/README.md` lists 0020 as Draft/In Progress with link.
-- [ ] No product policy introduced in docs (guardrail language consistent with specs).
+- [x] `CHANGELOG.md` has an entry under Unreleased covering discovery, detail, create pages, categories endpoint, and the read-only support/badges surfaces.
+- [x] `plans/README.md` lists 0020 as Draft/In Progress with link.
+- [x] No product policy introduced in docs (guardrail language consistent with specs).
 
 Verification:
 
-- [ ] Manual check: changelog and README render correctly.
+- [x] Manual check: changelog and README render correctly.
 
 Files likely touched:
 
@@ -407,10 +427,10 @@ Estimated scope: Small.
 
 ## Checkpoints
 
-- [ ] After Phase 1: `pnpm typecheck`, `pnpm lint` pass; backend categories test passes.
-- [ ] After Phase 2: discovery and detail pages work end-to-end against the running API.
-- [ ] After Phase 3: authenticated create flow works end-to-end.
-- [ ] Before completion: all acceptance criteria met, `pnpm build` and `pnpm test:e2e` pass, changelog and plans README updated.
+- [x] After Phase 1: `pnpm typecheck`, `pnpm lint` pass; backend categories test passes.
+- [x] After Phase 2: discovery and detail pages work end-to-end against the running API.
+- [x] After Phase 3: authenticated create flow works end-to-end.
+- [x] Before completion: all acceptance criteria met, `pnpm build` and `pnpm test:e2e` pass, changelog and plans README updated.
 
 ## Risks And Mitigations
 

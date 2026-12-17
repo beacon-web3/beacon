@@ -87,6 +87,9 @@ def test_production_security_settings_are_parsed_from_environment(tmp_path):
             "SECURE_HSTS_PRELOAD": "True",
             "DEFAULT_FROM_EMAIL": "security@beacon.test",
             "AUTH_LOGIN_THROTTLE_RATE": "7/min",
+            # Set explicitly so a developer's local .env (which settings.py
+            # reads) cannot leak a console backend into this subprocess.
+            "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         }
     )
     code = """

@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -72,6 +73,13 @@ SECRET_KEY = env(
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+# The web frontend sends every apiFetch with `credentials: 'include'`
+# (session cookie + CSRF cookie); without this header browsers block those
+# responses even when the origin is allowed.
+CORS_ALLOW_CREDENTIALS = True
+# The web frontend sends `Idempotency-Key` on create/bookmark POSTs; without
+# it in the preflight allow-list, browsers block those cross-origin requests.
+CORS_ALLOW_HEADERS = [*default_headers, "idempotency-key"]
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 CAPTCHA_ENABLED = env("CAPTCHA_ENABLED")
 CAPTCHA_SECRET = env("CAPTCHA_SECRET")

@@ -18,6 +18,7 @@ from recommendations.views.bookmarks import (
     BookmarkView,
     UserBookmarksView,
 )
+from recommendations.views.categories import CategoryListView
 from recommendations.views.core import (
     LIST_FILTER_PARAMETERS,
     ORDERING_CHOICES,
@@ -56,6 +57,7 @@ __all__ = [
     "ActivationBaseView",
     "BookmarkToggleView",
     "BookmarkView",
+    "CategoryListView",
     "DuplicateReportBaseView",
     "DuplicateReportListView",
     "DuplicateReportView",

@@ -2,6 +2,7 @@ from django.urls import path
 
 from recommendations.views import (
     BookmarkView,
+    CategoryListView,
     DuplicateReportListView,
     DuplicateReportView,
     ReactivateView,
@@ -17,6 +18,11 @@ from recommendations.views import (
 )
 
 urlpatterns = [
+    path(
+        "categories/",
+        CategoryListView.as_view(),
+        name="category-list",
+    ),
     path(
         "recommendations/",
         RecommendationListView.as_view(),

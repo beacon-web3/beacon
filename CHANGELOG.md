@@ -8,6 +8,102 @@ Changelog. Use date-based entries until formal versioning starts.
 
 ## Unreleased
 
+### Added
+
+- Frontend for the recommendation API (plan 0020): public discovery list at
+  `/recommendations` (search with minimum length, category filter, ordering,
+  pagination, shareable query params, loading/empty/error states), detail
+  pages at `/recommendations/:id` (discoverer credit, read-only support count
+  and supports list, public badges preview, bookmark toggle for authenticated
+  users, not-found state), and the authenticated create flow at
+  `/recommendations/create` (zod validation, category multi-select, server
+  error surfacing including canonical-duplicate 400s). Added the
+  `useRecommendationsApi` composable, shared recommendation types,
+  Discover/Create navigation entries, dashboard discovery links, and English
+  and French copy. Wallet-dependent flows (activation, support, staking)
+  remain out of scope.
+- Public read-only `GET /api/categories/` endpoint (active categories ordered
+  by name; optional `?content_type=` filter that includes unscoped
+  categories), consumed by the discovery filters and the create form.
+- Playwright E2E coverage for discovery (list, filters, French locale),
+  detail (anonymous view, bookmark toggle, not-found), and create (anonymous
+  redirect, happy path, duplicate error).
+- Full-bleed "Beacon scene" section on the home page before the final CTA: a
+  night sky of drifting fireflies that swarm into the 4-point Beacon star,
+  bloom, and scatter again — ported from the standalone beacon animation and
+  driven by the whole section instead of a visible button (click or press
+  the labeled control; reduced-motion aware and paused while off-screen),
+  layered over the bushes foreground silhouette. On desktop (mouse
+  pointers), the fireflies also startle and flee from the cursor while  the scene is idle, flaring briefly as they scatter. Visual only: no new
+  section copy, just screen-reader labels in English and French.
+- Finish line for the Beacon scene: once a run ends (swarm, form, recede,
+  bloom), "Together, we can light the way." / "Ensemble, nous pouvons
+  éclairer le chemin." fades into the sky, centered on the screen width at
+  the star's height on tablet and desktop — dropping just below the star on
+  phones, where a centered line would otherwise collide with it — with a
+  mobile-only soft break after the opening word so the wrap reads cleanly
+  and nothing overflows at mobile, tablet, or desktop widths.
+
+### Changed
+
+- Home page and navigation copy now consistently uses "recommendation"
+  wording in English and French (hero, signal/how-it-works/ledger sections,
+  and the nav label).
+- The Beacon scene now plays only once per page load: clicking it after it
+  finishes no longer scatters and replays the fireflies, so the payoff line
+  stays on screen (the reset-on-click path and its "Reset the Beacon
+  animation" label were removed).
+- Plain-language copy pass in English and French: removed the "Editorial
+  Ledger" logo tagline, renamed the "Ledger" nav entry to "Support
+  preview", dropped the password-reset page's account-enumeration
+  explanation, replaced internal roadmap phrasing on the signup, login, and
+  dashboard pages, and swapped the "signal"/"canonical" metaphors for plain
+  wording (e.g. "Main page", "New recommendation"). Spec-mandated framing
+  (curator stake, conviction, participation-not-refundable notices) is
+  unchanged.
+
+### Fixed
+
+- CORS now sends `Access-Control-Allow-Credentials: true` and allows the
+  `Idempotency-Key` request header, so the frontend's credentialed
+  `apiFetch` calls (session, CSRF, create/bookmark POSTs) succeed
+  cross-origin; previously only SSR requests worked and every client-side
+  API call was blocked by the browser.
+- The recommendation detail page detects 404s coming through
+  `useAsyncData` (Nuxt wraps handler errors with `createError`, which keeps
+  `statusCode` but not the `ApiFetchError` class), so the not-found state
+  renders instead of the generic error alert.
+- Declared the missing `h3` dependency in `apps/web`: bare
+  `import ... from 'h3'` in server routes previously resolved to a stray
+  h3 v2 RC from pnpm's hidden hoist while Nitro runs h3 v1, crashing
+  `POST /api/cap/redeem` with a 500 and blocking every real login/signup.
+- The login wall around `/recommendations/create` renders for real now:
+  anonymous visits previously pushed `/login?redirect=...` into the address
+  bar while the create page stayed on screen, because the redirect was fired
+  from the page's own setup during hydration. The gate moved to a new `auth`
+  route middleware that runs before the page mounts, and after login both the
+  email flow and Google's `next` honor the wall's `?redirect=` target
+  (validated as a same-site path) instead of always landing on
+  `/dashboard`, so the visitor returns to the page behind the wall.
+- The mobile navigation menu is no longer empty: `UHeader` only renders its
+  `left`/`right` slots plus a `body` slot inside the mobile panel, and the
+  nav links lived in the header's default (desktop-only) slot, so the
+  hamburger opened a blank full-screen panel with no way to reach any page.
+  The panel now renders the navigation links (vertical layout, closing on
+  navigation) and announces itself as "Navigation menu" instead of the raw
+  translation key `header.title` that Nuxt UI 4.9 hardcodes but never ships
+  in its locale files. For signed-in readers, Dashboard and Log out moved
+  into the panel body below the `lg` breakpoint: the reused header right
+  slot overflowed the panel horizontally (531px of actions in a 388px
+  viewport at 390px wide), and Create is already a panel nav entry. The
+  auth layout (`/login`, `/signup`, `/verify-email`, password reset) had
+  the same empty panel and got the same fix.
+- The login wall and post-login redirects no longer drop the visitor
+  locale: the auth middleware now routes to `localePath('/login')` (a
+  French visitor on `/fr/recommendations/create` lands on `/fr/login`, not
+  the English page), and every fallback target after login (email flow and
+  Google's `next` on both login and signup) uses the localized `/dashboard`.
+
 ### Changed
 
 - Made the recommendation model content-type-agnostic ahead of future non-book
