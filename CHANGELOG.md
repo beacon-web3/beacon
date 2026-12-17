@@ -46,6 +46,17 @@ Changelog. Use date-based entries until formal versioning starts.
 
 ### Changed
 
+- Refreshed web and API dependencies to their latest compatible versions:
+  Nuxt 4.7.1, Nuxt UI 4.13.3, Pinia 4.1.1 with `@pinia/nuxt` 1.0.4,
+  `@nuxtjs/i18n` 10.8.0, Tailwind CSS 4.3.5, Zod 4.6.7, ESLint 10.17.0,
+  vue-tsc 3.4.3, Playwright 1.66.0, ruff 0.17.8, pytest 9.2.0, and other
+  minor/patch pins. Kept `h3` on 1.x (Nuxt's server runtime uses h3 1.x, not
+  the h3 2.x rewrite) and
+  TypeScript on 6.x (7.x native compiler not yet supported by vue-tsc), and
+  pinned Django 6.0.11 because some API dependencies do not declare 6.1 yet.
+- Added `@vue-solana/nuxt` 4.18.0 to `apps/web` for future Solana wallet
+  connection (decision 0025). The module is not yet registered in
+  `nuxt.config.ts`, so no runtime behavior changes.
 - Home page and navigation copy now consistently uses "recommendation"
   wording in English and French (hero, signal/how-it-works/ledger sections,
   and the nav label).

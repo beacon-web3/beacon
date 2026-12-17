@@ -53,6 +53,7 @@ Each record should include:
 | 0022 | [Planner agent design](0022-planner-agent-design.md) | Accepted |
 | 0023 | [MVP Solana event monitoring boundary](0023-mvp-solana-event-monitoring-boundary.md) | Accepted |
 | 0024 | [Linear reward weighting across recommender stake](0024-linear-reward-weighting-across-recommender-stake.md) | Accepted |
+| 0025 | [Solana wallet connection library for the Nuxt frontend](0025-solana-wallet-connection-library.md) | Accepted |
 
 ## Maintenance Rules
 
