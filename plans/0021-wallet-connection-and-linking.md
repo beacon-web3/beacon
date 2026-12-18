@@ -291,14 +291,14 @@ wallet (injected Wallet Standard mock or mocked composable state), following
 
 Acceptance criteria:
 
-- [ ] Spec: signed-out visitor does not see wallet actions.
-- [ ] Spec: signed-in user sees the panel; with no wallet discovered, the empty state renders.
-- [ ] Spec: link flow shows the linked address; a rejected signature shows an error.
-- [ ] Existing specs continue to pass.
+- [x] Spec: signed-out visitor does not see wallet actions.
+- [x] Spec: signed-in user sees the panel; with no wallet discovered, the empty state renders.
+- [x] Spec: link flow shows the linked address; a rejected signature shows an error.
+- [x] Existing specs continue to pass.
 
 Verification:
 
-- [ ] `pnpm test:e2e` passes (Playwright).
+- [x] `pnpm test:e2e` passes (Playwright).
 
 Files likely touched:
 
@@ -318,10 +318,10 @@ to `docs/product/open-questions.md`.
 
 Acceptance criteria:
 
-- [ ] `CHANGELOG.md` has an entry covering module enablement, wallet panel, and the challenge/verify endpoints.
-- [ ] `apps/api/README.md` documents both endpoints with auth and CSRF requirements; deployment docs list the new `NUXT_PUBLIC_SOLANA_*` variables.
-- [ ] `plans/README.md` shows 0021's current status.
-- [ ] Remaining Open Questions are added to `docs/product/open-questions.md`; no product policy is invented.
+- [x] `CHANGELOG.md` has an entry covering module enablement, wallet panel, and the challenge/verify endpoints.
+- [x] `apps/api/README.md` documents both endpoints with auth and CSRF requirements; deployment docs list the new `NUXT_PUBLIC_SOLANA_*` variables.
+- [x] `plans/README.md` shows 0021's current status.
+- [x] Remaining Open Questions are added to `docs/product/open-questions.md`; no product policy is invented.
 
 Verification:
 
