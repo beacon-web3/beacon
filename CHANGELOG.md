@@ -28,6 +28,12 @@ Changelog. Use date-based entries until formal versioning starts.
     challenge fields were added to `Account` (migrations 0003 and 0004).
   - Playwright E2E coverage for the wallet panel and link flow using a mocked
     Wallet Standard wallet and mocked challenge/verify responses.
+- Anchor workspace in `apps/contracts/` (Anchor 1.2.2, Solana CLI 3.1.10,
+  Rust 1.89.0): minimal `beacon` placeholder program with a `ping` instruction
+  and LiteSVM test, Cargo workspace and lockfile, `Anchor.toml` configured for
+  `devnet` with the existing devnet wallet, and updated contract README with
+  build, test, and deploy commands. The placeholder is not Beacon contract
+  behavior.
 - Frontend for the recommendation API (plan 0020): public discovery list at
   `/recommendations` (search with minimum length, category filter, ordering,
   pagination, shareable query params, loading/empty/error states), detail

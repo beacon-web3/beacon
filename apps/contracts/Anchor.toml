@@ -1,0 +1,16 @@
+# Tests are Rust LiteSVM tests, so no local validator is needed.
+skip_local_validator = true
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+beacon = "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
