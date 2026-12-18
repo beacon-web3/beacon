@@ -235,15 +235,15 @@ methods in a small `useWalletLink.ts` composable if the component grows large.
 
 Acceptance criteria:
 
-- [ ] Signed-in users see the wallet panel; signed-out users see nothing or a login prompt, never wallet actions.
-- [ ] "Link this wallet" is enabled only when a wallet is connected, message signing is available, and the connected address is not already linked.
-- [ ] Rejection, expired challenge, invalid signature, and mismatch errors render clearly and allow retry.
-- [ ] Already-linked state shows the linked address and does not prompt to link again; there is no unlink or replace action; copy states linking proves wallet ownership and does not move funds or change login.
-- [ ] Uses `@nuxt/ui` components and design tokens; accessible labels and a non-color-only status indicator.
+- [x] Signed-in users see the wallet panel; signed-out users see nothing or a login prompt, never wallet actions.
+- [x] "Link this wallet" is enabled only when a wallet is connected, message signing is available, and the connected address is not already linked.
+- [x] Rejection, expired challenge, invalid signature, and mismatch errors render clearly and allow retry.
+- [x] Already-linked state shows the linked address and does not prompt to link again; there is no unlink or replace action; copy states linking proves wallet ownership and does not move funds or change login.
+- [x] Uses `@nuxt/ui` components and design tokens; accessible labels and a non-color-only status indicator.
 
 Verification:
 
-- [ ] `pnpm typecheck`, `pnpm lint`, and `pnpm build` pass.
+- [x] `pnpm typecheck`, `pnpm lint`, and `pnpm build` pass.
 - [ ] Manual check against the running API with a devnet wallet: connect, link, reload and see the address; reject signing and see the error state.
 
 Files likely touched:
@@ -262,13 +262,13 @@ Description: Add all wallet and linking strings to both locale files.
 
 Acceptance criteria:
 
-- [ ] No raw user-facing strings in new components; all via `t()`.
-- [ ] Both `en.json` and `fr.json` updated with consistent keys.
-- [ ] Copy makes no profit, yield, or ownership claims; states linking does not sign transactions or move SOL.
+- [x] No raw user-facing strings in new components; all via `t()`.
+- [x] Both `en.json` and `fr.json` updated with consistent keys.
+- [x] Copy makes no profit, yield, or ownership claims; states linking does not sign transactions or move SOL.
 
 Verification:
 
-- [ ] `pnpm lint` passes.
+- [x] `pnpm lint` passes.
 - [ ] Manual check: switch locale; wallet UI renders without missing keys.
 
 Files likely touched:

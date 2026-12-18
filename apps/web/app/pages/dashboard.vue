@@ -80,6 +80,8 @@ const socialAuthSucceeded = computed(() => route.query.social_auth === 'success'
         </div>
       </dl>
 
+      <WalletPanel v-if="accountStore.account" />
+
       <section
         class="mt-8 rounded-xl border border-rule bg-paper p-5"
         :aria-label="t('dashboard.discoverTitle')"
