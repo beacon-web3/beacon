@@ -4,3 +4,23 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
   vue-demi: false
+# Versions published on 2026-12-17 that the dependency refresh locked before
+# pnpm's 24-hour minimumReleaseAge window passed (pnpm 11 defaults to 1440
+# minutes). Pinned to exact versions so only these releases are waived.
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.4'
+  - '@modelcontextprotocol/client@2.6.0'
+  - '@modelcontextprotocol/core@2.6.0'
+  - '@modelcontextprotocol/server@2.6.0'
+  - '@volar/language-core@2.4.34'
+  - '@volar/language-service@2.4.34'
+  - '@volar/source-map@2.4.34'
+  - '@volar/typescript@2.4.34'
+  - '@vue/language-core@3.4.3'
+  - baseline-browser-mapping@2.11.45
+  - brace-expansion@5.1.6
+  - croner@11.2.0
+  - minimatch@11.0.15
+  - vue-component-type-helpers@3.4.3
+  - vue-router@5.7.4
+  - vue-tsc@3.4.3
