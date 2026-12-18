@@ -23,6 +23,9 @@ implementation.
 - Should curator notes have length, moderation, or quality requirements?
 - What profile signals best represent curator reputation without turning Beacon
   into a pure financial leaderboard?
+- Should wallet addresses display anywhere public (profiles, discoverer credit,
+  support lists), and in shortened or full form? The MVP spec only requires the
+  link before Solana actions (plan 0021).
 
 ## Tokenomics
 
@@ -115,6 +118,9 @@ implementation.
 
 ## Infrastructure And Launch
 
+- Which production RPC endpoint and Solana cluster should deployed environments
+  use? The frontend defaults to `devnet`; production needs a chosen endpoint
+  (plan 0021).
 - Should the first production-like Django deployment use Render free tier or
   Google Cloud Run free tier?
 - Should the first managed PostgreSQL provider be Neon or Aiven?

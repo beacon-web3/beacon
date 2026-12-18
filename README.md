@@ -135,6 +135,16 @@ Testing is split by workspace. Frontend E2E tests use Playwright in `apps/web/`;
 
 Local backend development can run through Docker Compose in `apps/api/`, including the Django API and PostgreSQL database. See `docs/development/database.md` for setup commands.
 
+### Solana Devnet Wallet
+
+Devnet program deployments use this public wallet address:
+
+`Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw`
+
+Solana Explorer (devnet): https://explorer.solana.com/address/Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw?cluster=devnet
+
+This address is for devnet testing only. Never commit a wallet secret key or keypair file.
+
 ### Quick Start
 
 To start the full local environment (backend + frontend) in one command:

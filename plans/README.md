@@ -61,7 +61,7 @@ Templates live in `plans/templates/`.
 | 0018 | [Recommendation lifecycle API](0018-recommendation-lifecycle-api.md) | Completed |
 | 0019 | [Factory boy postgeneration deprecation](0019-factory-boy-postgeneration-deprecation.md) | Draft |
 | 0020 | [Frontend recommendation discovery and creation](0020-frontend-recommendation-discovery.md) | Completed |
-| 0021 | [Wallet connection and linking](0021-wallet-connection-and-linking.md) | Draft |
+| 0021 | [Wallet connection and linking](0021-wallet-connection-and-linking.md) | In Progress |
 
 ## Completed Plans
 

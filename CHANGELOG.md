@@ -10,6 +10,24 @@ Changelog. Use date-based entries until formal versioning starts.
 
 ### Added
 
+- Wallet connection and linking (plan 0021, decisions 0025 and 0026):
+  - Registered `@vue-solana/nuxt` in `apps/web/nuxt.config.ts` with the
+    `devnet` cluster default, overridable through
+    `NUXT_PUBLIC_SOLANA_CLUSTER`, and added `useWalletConnection` and
+    `useWalletLink` composables.
+  - Dashboard `WalletPanel` for signed-in users: lists detected wallets,
+    connects and disconnects, shows the connected and linked addresses, and
+    links a wallet by signing a server-issued challenge. Includes error states
+    for rejected signing, expired challenges, and invalid signatures, with
+    English and French copy. There is no unlink or replace action.
+  - Backend `POST /api/auth/wallet/challenge/` and
+    `POST /api/auth/wallet/verify/` endpoints: authenticated, CSRF-protected,
+    and throttled, with Ed25519 signature verification through `cryptography`.
+    One wallet links to one account and one account links one wallet, enforced
+    by a unique constraint on non-empty `wallet_address` values. Pending
+    challenge fields were added to `Account` (migrations 0003 and 0004).
+  - Playwright E2E coverage for the wallet panel and link flow using a mocked
+    Wallet Standard wallet and mocked challenge/verify responses.
 - Frontend for the recommendation API (plan 0020): public discovery list at
   `/recommendations` (search with minimum length, category filter, ordering,
   pagination, shareable query params, loading/empty/error states), detail
@@ -54,9 +72,8 @@ Changelog. Use date-based entries until formal versioning starts.
   the h3 2.x rewrite) and
   TypeScript on 6.x (7.x native compiler not yet supported by vue-tsc), and
   pinned Django 6.0.11 because some API dependencies do not declare 6.1 yet.
-- Added `@vue-solana/nuxt` 4.18.0 to `apps/web` for future Solana wallet
-  connection (decision 0025). The module is not yet registered in
-  `nuxt.config.ts`, so no runtime behavior changes.
+- Added `@vue-solana/nuxt` 4.18.0 to `apps/web` and registered it in
+  `nuxt.config.ts` with a `devnet` default cluster (decision 0025).
 - Home page and navigation copy now consistently uses "recommendation"
   wording in English and French (hero, signal/how-it-works/ledger sections,
   and the nav label).

@@ -224,6 +224,8 @@ Important environment variables:
 * `AUTH_SOCIAL_START_THROTTLE_RATE` and
   `AUTH_SOCIAL_CALLBACK_THROTTLE_RATE` tune Google social auth start and callback
   throttles.
+* `AUTH_WALLET_CHALLENGE_THROTTLE_RATE` and `AUTH_WALLET_VERIFY_THROTTLE_RATE`
+  tune the wallet linking challenge and verify throttles (default `10/min`).
 * `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_SSL_REDIRECT`,
   `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, and
   `SECURE_HSTS_PRELOAD` enable production cookie and HTTPS hardening.
@@ -259,6 +261,36 @@ HTTP transport. A verified Google email can auto-link to an existing Beacon
 account or create a new social-only account with a generated username. This is
 account authentication only; it is not wallet identity or proof of Solana account
 ownership.
+
+### Wallet Linking API
+
+Wallet linking is a separate flow from login. It proves ownership of a Solana
+wallet address and stores that address on the signed-in account; it does not
+change how the user authenticates.
+
+* `POST /api/auth/wallet/challenge/` — authenticated, CSRF-protected, throttled.
+  Accepts `{"wallet_address": "<base58 address>"}`. Returns a one-time challenge
+  message and its expiry (`{"message": "...", "expires_at": "..."}`). The
+  message binds the account, wallet address, nonce, issued time, and expiry;
+  challenges expire after 5 minutes, and a new request replaces the previous
+  challenge. Rejects (400) an invalid address, an address already linked to
+  another account, or an account that already has a linked wallet.
+* `POST /api/auth/wallet/verify/` — authenticated, CSRF-protected, throttled.
+  Accepts `{"wallet_address": "<base58 address>", "signature": "<base64 Ed25519 signature>"}`.
+  Verifies the signature over the stored challenge message for that address
+  using `cryptography`. On success, stores the address in
+  `Account.wallet_address`, clears the challenge, and returns the
+  `{"account": ...}` envelope. Invalid input, a missing or expired challenge,
+  an address mismatch, an invalid signature, an account that already has a
+  linked wallet, or an address linked to another account all return 400 and
+  leave the account unchanged.
+
+One wallet address links to at most one Beacon account, and one account links
+one wallet at a time (decision 0026). A unique database constraint on non-empty
+`wallet_address` values enforces this, and the duplicate-address error is
+generic so it does not reveal which account holds the address. There is no
+unlink or replace endpoint in the MVP. Browser clients must send Django's CSRF
+token as `X-CSRFToken` on both requests.
 
 ## API Documentation
 
@@ -326,7 +358,7 @@ already running at the configured `DATABASE_URL`:
 .venv/bin/pytest
 ```
 
-The current backend test suite contains smoke tests for Django settings, PostgreSQL configuration, Django REST Framework installation, and password/session auth API behavior. It covers signup, login, logout, profile reads, password reset, email verification OTPs, Google social auth start/callback behavior, captcha gating, CSRF enforcement, throttling, and account uniqueness edge cases.
+The current backend test suite contains smoke tests for Django settings, PostgreSQL configuration, Django REST Framework installation, and password/session auth API behavior. It covers signup, login, logout, profile reads, password reset, email verification OTPs, Google social auth start/callback behavior, wallet challenge and verify linking, captcha gating, CSRF enforcement, throttling, and account uniqueness edge cases.
 
 Backend tests are intentionally not part of the pre-commit hook. They should be run manually during development and later in CI.
 

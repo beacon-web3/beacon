@@ -60,6 +60,17 @@ instead of silently choosing one interpretation.
 - `packages/config/` - Shared configuration.
 - `docs/` - Product, architecture, tokenomics, and development documentation.
 
+## Solana Devnet Wallet
+
+Use the public devnet deployment wallet address
+`Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw` for Solana program deployments
+and devnet checks.
+
+Explorer (devnet): https://explorer.solana.com/address/Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw?cluster=devnet
+
+The public address is safe to record in the repository. Never commit a keypair
+file or secret key; keep the local keypair outside the repository.
+
 ## Spec-Driven Workflow
 
 For new features or behavior changes, consult or update the relevant product,
