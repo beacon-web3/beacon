@@ -128,14 +128,14 @@ from the client only.
 
 Acceptance criteria:
 
-- [ ] Exposes reactive wallet list, selected wallet, connected address, and connect/disconnect actions.
-- [ ] Wallet discovery and connection run only on the client (lifecycle hook or user action), never during SSR.
-- [ ] Shortened address display with the full address available to assistive tech.
-- [ ] Uses the module composables only; no new dependency.
+- [x] Exposes reactive wallet list, selected wallet, connected address, and connect/disconnect actions.
+- [x] Wallet discovery and connection run only on the client (lifecycle hook or user action), never during SSR.
+- [x] Shortened address display with the full address available to assistive tech.
+- [x] Uses the module composables only; no new dependency.
 
 Verification:
 
-- [ ] `pnpm typecheck` and `pnpm lint` pass.
+- [x] `pnpm typecheck` and `pnpm lint` pass.
 - [ ] Manual check: with a wallet extension, connect and disconnect change state; without one, the empty state renders without errors.
 
 Files likely touched:
