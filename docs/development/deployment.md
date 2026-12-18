@@ -76,11 +76,14 @@ Set these in the Vercel project settings:
 | `NUXT_PUBLIC_API_BASE_URL` | Same Vercel domain, e.g. `https://beacon.vercel.app` (`/api/*` rewrites to Django) | No |
 | `NUXT_PUBLIC_CAPTCHA_ENABLED` | `true` to match backend `CAPTCHA_ENABLED` — controls the "Protected by CAPTCHA" notice in the auth form | No |
 | `NUXT_CAPTCHA_SECRET` | Shared secret for Cap proof-of-work captcha JWT signing (same value as backend) | Yes |
+| `NUXT_PUBLIC_SOLANA_CLUSTER` | `devnet` for testing (default); `mainnet` for production | No |
 
 `NUXT_PUBLIC_*` variables are embedded in the browser bundle, so they must not
 contain secrets. `NUXT_PUBLIC_API_BASE_URL` drives the shared `useApiFetch()`
 transport in `apps/web/`; the Nuxt server reads `NUXT_CAPTCHA_SECRET` to sign Cap
-proof-of-work captcha tokens.
+proof-of-work captcha tokens. `NUXT_PUBLIC_SOLANA_CLUSTER` sets the Solana
+cluster used by `@vue-solana/nuxt` (default `devnet`). Never put a wallet,
+payer, or secret key in public runtime config.
 
 ## Verification
 

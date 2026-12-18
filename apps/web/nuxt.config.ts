@@ -4,7 +4,8 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxtjs/i18n',
     '@nuxt/ui',
-    '@pinia/nuxt'
+    '@pinia/nuxt',
+    '@vue-solana/nuxt'
   ],
 
   // Resolve components by filename (e.g. `recommendations/RecommendationCard.vue`
@@ -62,5 +63,9 @@ export default defineNuxtConfig({
         dir: 'ltr'
       }
     ]
+  },
+
+  solana: {
+    cluster: 'devnet'
   }
 })

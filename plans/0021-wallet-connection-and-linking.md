@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+In Progress
 
 ## Linked Specs
 
@@ -99,14 +99,14 @@ Expose `solana.cluster` (default `devnet`) and an optional endpoint in
 
 Acceptance criteria:
 
-- [ ] `@vue-solana/nuxt` is in `modules`; `solana` options are plain JSON values (`cluster`, optional `endpoint`); no payer or secret key is configured.
-- [ ] `NUXT_PUBLIC_SOLANA_CLUSTER` (default `devnet`) and optional endpoint override work.
-- [ ] `pnpm typecheck`, `pnpm lint`, and `pnpm build` pass; `/` still prerenders and no wallet or RPC work runs during SSR.
-- [ ] `pnpm peers check` shows no new peer issue.
+- [x] `@vue-solana/nuxt` is in `modules`; `solana` options are plain JSON values (`cluster`, optional `endpoint`); no payer or secret key is configured.
+- [x] `NUXT_PUBLIC_SOLANA_CLUSTER` (default `devnet`) and optional endpoint override work.
+- [x] `pnpm typecheck`, `pnpm lint`, and `pnpm build` pass; `/` still prerenders and no wallet or RPC work runs during SSR.
+- [x] `pnpm peers check` shows no new peer issue.
 
 Verification:
 
-- [ ] `pnpm typecheck && pnpm lint && pnpm build` passes in `apps/web`.
+- [x] `pnpm typecheck && pnpm lint && pnpm build` passes in `apps/web`.
 - [ ] Manual check: dev server starts, SSR renders with no wallet errors in the console.
 
 Files likely touched:
