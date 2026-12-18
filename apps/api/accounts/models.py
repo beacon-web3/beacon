@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models import Q
 from django.db.models.functions import Lower
 
 
@@ -16,6 +17,9 @@ class Account(AbstractUser):
     email_verification_code_hash = models.CharField(max_length=128, blank=True)
     email_verification_code_expires_at = models.DateTimeField(blank=True, null=True)
     email_verification_attempts = models.PositiveSmallIntegerField(default=0)
+    wallet_challenge_message = models.TextField(blank=True)
+    wallet_challenge_address = models.CharField(max_length=64, blank=True)
+    wallet_challenge_expires_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     REQUIRED_FIELDS = ["email", "display_name"]
@@ -30,6 +34,11 @@ class Account(AbstractUser):
             models.UniqueConstraint(
                 Lower("username"),
                 name="accounts_account_username_ci_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["wallet_address"],
+                condition=Q(wallet_address__isnull=False) & ~Q(wallet_address=""),
+                name="accounts_account_wallet_address_unique",
             ),
         ]
 

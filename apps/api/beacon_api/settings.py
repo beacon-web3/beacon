@@ -33,6 +33,8 @@ env = environ.Env(
     AUTH_PASSWORD_RESET_CONFIRM_THROTTLE_RATE=(str, "10/min"),
     AUTH_EMAIL_VERIFICATION_REQUEST_THROTTLE_RATE=(str, "3/min"),
     AUTH_EMAIL_VERIFICATION_CONFIRM_THROTTLE_RATE=(str, "10/min"),
+    AUTH_WALLET_CHALLENGE_THROTTLE_RATE=(str, "10/min"),
+    AUTH_WALLET_VERIFY_THROTTLE_RATE=(str, "10/min"),
     AUTH_SOCIAL_START_THROTTLE_RATE=(str, "20/min"),
     AUTH_SOCIAL_CALLBACK_THROTTLE_RATE=(str, "20/min"),
     RECOMMENDATION_CREATE_THROTTLE_RATE=(str, "10/min"),
@@ -96,6 +98,8 @@ AUTH_THROTTLE_RATES = {
     "auth_email_verification_confirm": env(
         "AUTH_EMAIL_VERIFICATION_CONFIRM_THROTTLE_RATE"
     ),
+    "auth_wallet_challenge": env("AUTH_WALLET_CHALLENGE_THROTTLE_RATE"),
+    "auth_wallet_verify": env("AUTH_WALLET_VERIFY_THROTTLE_RATE"),
     "auth_social_start": env("AUTH_SOCIAL_START_THROTTLE_RATE"),
     "auth_social_callback": env("AUTH_SOCIAL_CALLBACK_THROTTLE_RATE"),
 }

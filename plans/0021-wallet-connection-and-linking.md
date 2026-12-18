@@ -159,16 +159,16 @@ Return the message and expiry.
 
 Acceptance criteria:
 
-- [ ] Anonymous requests get 403 (existing `IsAuthenticated` behavior); unsafe method requires CSRF.
-- [ ] Challenge includes account identifier, wallet address, nonce, and issued/expiry timestamps; expiry is short (minutes, setting or constant).
-- [ ] A new challenge replaces the previous one for that account.
-- [ ] A throttle class follows `accounts/throttles.py`; response shape covered by tests and `@extend_schema`.
-- [ ] A challenge is rejected (400) if the requested address is already linked to another account.
+- [x] Anonymous requests get 403 (existing `IsAuthenticated` behavior); unsafe method requires CSRF.
+- [x] Challenge includes account identifier, wallet address, nonce, and issued/expiry timestamps; expiry is short (minutes, setting or constant).
+- [x] A new challenge replaces the previous one for that account.
+- [x] A throttle class follows `accounts/throttles.py`; response shape covered by tests and `@extend_schema`.
+- [x] A challenge is rejected (400) if the requested address is already linked to another account.
 
 Verification:
 
 - [ ] `bash scripts/test-postgres.sh tests/auth -q` passes (workdir `apps/api`).
-- [ ] `ruff check` passes.
+- [x] `ruff check` passes.
 - [ ] Manual check: authenticated request with CSRF token returns a challenge.
 
 Files likely touched:
@@ -196,17 +196,17 @@ constraint on non-empty `wallet_address` values in the migration.
 
 Acceptance criteria:
 
-- [ ] Invalid signature, wrong key, expired or missing challenge, reused challenge, or malformed address return 400 and never update the account.
-- [ ] The stored address is the one the challenge was issued for; a valid signature for another key or message is rejected.
-- [ ] An address already linked to another account returns a generic 400 (no disclosure of which account holds it) and does not update either account; enforced by a unique database constraint on non-empty `wallet_address` values.
-- [ ] On success, `wallet_address` is saved and returned; the challenge is consumed so replay fails.
-- [ ] An account that already has a linked wallet cannot replace it through verify (400); there is no unlink endpoint.
-- [ ] Anonymous requests get 403; tests cover success and each failure case; `@extend_schema` matches other auth views.
+- [x] Invalid signature, wrong key, expired or missing challenge, reused challenge, or malformed address return 400 and never update the account.
+- [x] The stored address is the one the challenge was issued for; a valid signature for another key or message is rejected.
+- [x] An address already linked to another account returns a generic 400 (no disclosure of which account holds it) and does not update either account; enforced by a unique database constraint on non-empty `wallet_address` values.
+- [x] On success, `wallet_address` is saved and returned; the challenge is consumed so replay fails.
+- [x] An account that already has a linked wallet cannot replace it through verify (400); there is no unlink endpoint.
+- [x] Anonymous requests get 403; tests cover success and each failure case; `@extend_schema` matches other auth views.
 
 Verification:
 
 - [ ] `bash scripts/test-postgres.sh tests/auth -q` passes.
-- [ ] `ruff check` passes.
+- [x] `ruff check` passes.
 - [ ] Manual check: challenge + signature from a devnet wallet links the address; tampering the message fails.
 
 Files likely touched:

@@ -14,6 +14,8 @@ from accounts.views import (
     PasswordResetConfirmView,
     PasswordResetRequestView,
     SignupView,
+    WalletChallengeView,
+    WalletVerifyView,
 )
 
 urlpatterns = [
@@ -51,5 +53,15 @@ urlpatterns = [
         "password-reset/confirm/",
         PasswordResetConfirmView.as_view(),
         name="password-reset-confirm",
+    ),
+    path(
+        "wallet/challenge/",
+        WalletChallengeView.as_view(),
+        name="wallet-challenge",
+    ),
+    path(
+        "wallet/verify/",
+        WalletVerifyView.as_view(),
+        name="wallet-verify",
     ),
 ]

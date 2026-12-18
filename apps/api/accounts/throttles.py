@@ -56,6 +56,14 @@ class EmailVerificationConfirmRateThrottle(AuthRateThrottle):
     identifier_fields = ("email",)
 
 
+class WalletChallengeRateThrottle(AuthRateThrottle):
+    scope = "auth_wallet_challenge"
+
+
+class WalletVerifyRateThrottle(AuthRateThrottle):
+    scope = "auth_wallet_verify"
+
+
 class SocialAuthStartRateThrottle(AuthRateThrottle):
     scope = "auth_social_start"
 

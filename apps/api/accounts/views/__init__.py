@@ -29,6 +29,7 @@ from accounts.views.social import (
     ProfileView,
     ReputationView,
 )
+from accounts.views.wallet import WalletChallengeView, WalletVerifyView
 
 # `transaction` and `send_mail` are re-exported so that tests which patch
 # `accounts.views.transaction.on_commit` and `accounts.views.send_mail`
@@ -54,6 +55,8 @@ __all__ = [
     "EmailVerificationConfirmView",
     "PasswordResetRequestView",
     "PasswordResetConfirmView",
+    "WalletChallengeView",
+    "WalletVerifyView",
     "CuratorFollowToggleView",
     "CuratorFollowView",
     "FollowersView",

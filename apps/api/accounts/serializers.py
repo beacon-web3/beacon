@@ -1,3 +1,6 @@
+import base64
+import binascii
+
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.hashers import check_password, make_password
@@ -13,6 +16,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from accounts.captcha import verify_captcha_token
+from accounts.wallet import is_valid_solana_address
 
 Account = get_user_model()
 
@@ -54,6 +58,41 @@ class EmailVerificationRequiredSerializer(serializers.Serializer):
     email = serializers.EmailField(read_only=True)
 
 
+class WalletChallengeRequestSerializer(serializers.Serializer):
+    wallet_address = serializers.CharField(max_length=64)
+
+    def validate_wallet_address(self, value: str) -> str:
+        value = value.strip()
+        if not is_valid_solana_address(value):
+            raise serializers.ValidationError(_("Enter a valid Solana wallet address."))
+        return value
+
+
+class WalletChallengeResponseSerializer(serializers.Serializer):
+    message = serializers.CharField(read_only=True)
+    expires_at = serializers.DateTimeField(read_only=True)
+
+
+class WalletVerifyRequestSerializer(serializers.Serializer):
+    wallet_address = serializers.CharField(max_length=64)
+    signature = serializers.CharField()
+
+    def validate_wallet_address(self, value: str) -> str:
+        value = value.strip()
+        if not is_valid_solana_address(value):
+            raise serializers.ValidationError(_("Enter a valid Solana wallet address."))
+        return value
+
+    def validate_signature(self, value: str) -> bytes:
+        try:
+            signature = base64.b64decode(value.strip(), validate=True)
+        except binascii.Error, ValueError:
+            raise serializers.ValidationError(_("Enter a valid signature.")) from None
+        if len(signature) != 64:
+            raise serializers.ValidationError(_("Enter a valid signature."))
+        return signature
+
+
 class ValidationErrorSerializer(serializers.Serializer):
     non_field_errors = serializers.ListField(
         child=serializers.CharField(),
@@ -66,6 +105,11 @@ class ValidationErrorSerializer(serializers.Serializer):
         read_only=True,
     )
     identifier = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        read_only=True,
+    )
+    wallet_address = serializers.ListField(
         child=serializers.CharField(),
         required=False,
         read_only=True,
