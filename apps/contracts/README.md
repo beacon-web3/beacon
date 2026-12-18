@@ -34,7 +34,7 @@ Run from `apps/contracts/`:
 ```bash
 anchor build
 anchor test
-anchor deploy
+anchor program deploy
 ```
 
 Set `NO_DNA=1` before these commands in non-interactive or agent shells.
@@ -43,6 +43,6 @@ On a fresh clone, run `anchor build` to create the local program keypair, then
 `anchor keys sync` to update the program ID in source and `Anchor.toml`, then
 `anchor build` again.
 
-`anchor deploy` targets devnet and spends devnet SOL from the devnet wallet
+`anchor program deploy` targets devnet and spends devnet SOL from the devnet wallet
 `Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw`
 ([explorer](https://explorer.solana.com/address/Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw?cluster=devnet)).
