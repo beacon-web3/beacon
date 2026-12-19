@@ -20,4 +20,20 @@ pub mod beacon {
     ) -> Result<()> {
         instructions::initialize::initialize_recommendation(ctx, page_key)
     }
+
+    pub fn activate_recommendation(
+        ctx: Context<ActivateRecommendation>,
+        page_key: [u8; 32],
+        amount_lamports: u64,
+    ) -> Result<()> {
+        instructions::activate::activate_recommendation(ctx, page_key, amount_lamports)
+    }
+
+    pub fn top_up_stake(
+        ctx: Context<TopUpStake>,
+        page_key: [u8; 32],
+        amount_lamports: u64,
+    ) -> Result<()> {
+        instructions::top_up::top_up_stake(ctx, page_key, amount_lamports)
+    }
 }

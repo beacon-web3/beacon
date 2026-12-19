@@ -52,18 +52,14 @@ pub fn initialize_recommendation(
     ctx: Context<InitializeRecommendation>,
     page_key: [u8; 32],
 ) -> Result<()> {
+    // Anchor `init` zero-fills new accounts, so only stored values are set here.
     let recommendation_state = &mut ctx.accounts.recommendation_state;
     recommendation_state.page_key = page_key;
-    recommendation_state.cycle_number = 0;
-    recommendation_state.total_locked_stake_lamports = 0;
-    recommendation_state.inactivity_anchor_ts = 0;
     recommendation_state.stake_vault_bump = ctx.bumps.stake_vault;
     recommendation_state.support_vault_bump = ctx.bumps.support_vault;
     recommendation_state.bump = ctx.bumps.recommendation_state;
 
     let support_ledger = &mut ctx.accounts.support_ledger;
-    support_ledger.support_count = 0;
-    support_ledger.last_supporter_hash = [0; 32];
     support_ledger.bump = ctx.bumps.support_ledger;
 
     emit!(RecommendationInitialized { page_key });

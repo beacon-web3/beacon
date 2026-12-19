@@ -113,3 +113,22 @@ fn initialize_requires_no_admin_signer() {
         page_key
     );
 }
+
+#[test]
+fn initialize_rejects_wrong_vault_accounts() {
+    let (mut svm, payer) = setup();
+    let other = derive_pdas(&OTHER_PAGE_KEY);
+
+    // Account order: payer, recommendation_state, support_ledger,
+    // stake_vault, support_vault, system_program.
+    let mut wrong_stake_vault = initialize_ix(&payer, PAGE_KEY);
+    wrong_stake_vault.accounts[3].pubkey = other.stake_vault;
+    assert!(send(&mut svm, &payer, wrong_stake_vault).is_err());
+
+    let mut swapped_vaults = initialize_ix(&payer, PAGE_KEY);
+    swapped_vaults.accounts.swap(3, 4);
+    assert!(send(&mut svm, &payer, swapped_vaults).is_err());
+
+    let pdas = derive_pdas(&PAGE_KEY);
+    assert!(svm.get_account(&pdas.recommendation_state).is_none());
+}

@@ -451,22 +451,22 @@ historical-recommender, inactivity-window, and lock-time checks from this plan.
 
 Acceptance criteria:
 
-- [ ] `activate_recommendation` enforces `0.2 SOL` minimum, inactive state,
+- [x] `activate_recommendation` enforces `0.2 SOL` minimum, inactive state,
   inactivity-window eligibility, new position creation, cycle increment, vault
   transfer, and lock time.
-- [ ] `top_up_stake` enforces existing position, `0.05 SOL` minimum above a
+- [x] `top_up_stake` enforces existing position, `0.05 SOL` minimum above a
   qualifying balance, `0.2 SOL` minimum from zero, historical recommender
   access while active, inactivity eligibility when starting from zero total
   stake, no maximum cap, and `unlock_at = max(existing, now + 14 days)`.
-- [ ] Both reject wrong signer, wrong vault, and missing position as applicable.
-- [ ] Events emit the documented fields.
-- [ ] LiteSVM tests cover every success and failure case in the test plan for
+- [x] Both reject wrong signer, wrong vault, and missing position as applicable.
+- [x] Events emit the documented fields.
+- [x] LiteSVM tests cover every success and failure case in the test plan for
   these two instructions.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor test` passes activation and top-up tests.
-- [ ] `cargo clippy --all-targets -- -D warnings` passes.
+- [x] `cargo test` passes activation and top-up tests (local LiteSVM run; `anchor test` deploys to devnet in this workspace).
+- [x] `cargo clippy --all-targets -- -D warnings` passes.
 
 Files likely touched:
 
