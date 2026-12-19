@@ -421,16 +421,16 @@ state.
 
 Acceptance criteria:
 
-- [ ] First call creates all four accounts at the expected PDAs.
-- [ ] Vaults hold only the rent-exempt reserve after initialization.
-- [ ] A second call for the same recommendation fails.
-- [ ] No admin signer is required.
-- [ ] LiteSVM tests cover success, duplicate init, and state values.
+- [x] First call creates all four accounts at the expected PDAs.
+- [x] Vaults hold only the rent-exempt reserve after initialization.
+- [x] A second call for the same recommendation fails.
+- [x] No admin signer is required.
+- [x] LiteSVM tests cover success, duplicate init, and state values.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor test` passes the initialize tests.
-- [ ] `cargo clippy --all-targets -- -D warnings` passes.
+- [x] `NO_DNA=1 anchor test` passes the initialize tests.
+- [x] `cargo clippy --all-targets -- -D warnings` passes.
 
 Files likely touched:
 

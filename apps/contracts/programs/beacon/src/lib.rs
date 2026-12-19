@@ -3,9 +3,21 @@ use anchor_lang::prelude::*;
 pub mod constants;
 pub mod error;
 pub mod events;
+pub mod instructions;
 pub mod state;
+
+use instructions::*;
 
 declare_id!("68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze");
 
 #[program]
-pub mod beacon {}
+pub mod beacon {
+    use super::*;
+
+    pub fn initialize_recommendation(
+        ctx: Context<InitializeRecommendation>,
+        page_key: [u8; 32],
+    ) -> Result<()> {
+        instructions::initialize::initialize_recommendation(ctx, page_key)
+    }
+}
