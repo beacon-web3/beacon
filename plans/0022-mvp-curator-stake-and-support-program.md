@@ -384,18 +384,18 @@ plan. Keep the existing devnet program ID
 
 Acceptance criteria:
 
-- [ ] `ping` instruction and `tests/test_ping.rs` are removed.
-- [ ] Constants match the table in this plan.
-- [ ] Account structs and PDA seeds match the account model.
-- [ ] Error enum covers all instruction failure cases.
-- [ ] Events are defined with the fields listed in this plan.
-- [ ] `NO_DNA=1 anchor build` succeeds with no instructions implemented yet, or
+- [x] `ping` instruction and `tests/test_ping.rs` are removed.
+- [x] Constants match the table in this plan.
+- [x] Account structs and PDA seeds match the account model.
+- [x] Error enum covers all instruction failure cases.
+- [x] Events are defined with the fields listed in this plan.
+- [x] `NO_DNA=1 anchor build` succeeds with no instructions implemented yet, or
   with only the scaffold required for compilation.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor build` passes.
-- [ ] `cargo fmt --check` passes.
+- [x] `NO_DNA=1 anchor build` passes.
+- [x] `cargo fmt --check` passes.
 
 Files likely touched:
 

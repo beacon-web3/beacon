@@ -1,7 +1,7 @@
 [package]
 name = "beacon"
 version = "0.1.0"
-description = "Beacon Solana program workspace starter (placeholder)"
+description = "Beacon Solana custody and accounting program"
 edition.workspace = true
 rust-version.workspace = true
 
