@@ -55,6 +55,8 @@ Each record should include:
 | 0024 | [Linear reward weighting across recommender stake](0024-linear-reward-weighting-across-recommender-stake.md) | Accepted |
 | 0025 | [Solana wallet connection library for the Nuxt frontend](0025-solana-wallet-connection-library.md) | Accepted |
 | 0026 | [Wallet linking uniqueness and no unlinking in the MVP](0026-wallet-linking-uniqueness-and-no-unlinking.md) | Accepted |
+| 0027 | [MVP custody program page binding and top-up lock rules](0027-mvp-custody-program-page-binding-and-top-up-lock.md) | Accepted |
+| 0028 | [MVP custody program support ledger, support vault hold, and rollout boundaries](0028-mvp-custody-program-support-ledger-vault-hold-and-rollout-boundaries.md) | Accepted |
 
 ## Maintenance Rules
 

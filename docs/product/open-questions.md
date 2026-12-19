@@ -39,6 +39,12 @@ implementation.
 - How should rewards behave when a recommendation stalls below the next
   milestone?
 - What anti-farming thresholds or delays should apply before rewards are paid?
+- ~~How should the two-week minimum curator lock apply when a historical
+  recommender adds SOL during an active cycle: does the whole position unlock
+  two weeks after the latest top-up, or does each deposit keep its own unlock
+  time?~~ Resolved (2026-12-18): every activation, reactivation, or top-up sets
+  the position unlock time to `max(existing_unlock_at, now + 14 days)`. See
+  `docs/decisions/0027-mvp-custody-program-page-binding-and-top-up-lock.md`.
 
 ## Badges And Reputation
 
@@ -111,6 +117,16 @@ implementation.
 - How should Solana PDAs and program-controlled accounts be structured for user
   deposits, curator locks, reward pools, Community Treasury funds, and Operating
   Reserve split accounting?
+- ~~Should on-chain recommendation accounts use the backend recommendation ID
+  under a permissionless namespace, or an agreed on-chain page key that cannot
+  be created before a canonical page exists?~~ Resolved for devnet
+  (2026-12-18): use a random 32-byte backend `page_key` stored on the canonical
+  page, with permissionless initialization. Resolved for pre-mainnet
+  (2026-12-19): page initialization and activation require a signature from a
+  backend authority key; exact key custody and rotation go in a separate
+  pre-mainnet decision. See
+  `docs/decisions/0027-mvp-custody-program-page-binding-and-top-up-lock.md` and
+  `docs/decisions/0028-mvp-custody-program-support-ledger-vault-hold-and-rollout-boundaries.md`.
 - How should backend indexing prove that displayed treasury balances match
   on-chain account state?
 - How should program upgrade authority be represented in the frontend and

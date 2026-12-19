@@ -62,6 +62,7 @@ Templates live in `plans/templates/`.
 | 0019 | [Factory boy postgeneration deprecation](0019-factory-boy-postgeneration-deprecation.md) | Draft |
 | 0020 | [Frontend recommendation discovery and creation](0020-frontend-recommendation-discovery.md) | Completed |
 | 0021 | [Wallet connection and linking](0021-wallet-connection-and-linking.md) | In Progress |
+| 0022 | [MVP curator stake and support custody program](0022-mvp-curator-stake-and-support-program.md) | Approved |
 
 ## Completed Plans
 

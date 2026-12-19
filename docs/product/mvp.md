@@ -84,7 +84,9 @@ qualifying locked balance must be at least `0.05 SOL`.
 
 The lock acts as spam resistance and a signal of conviction. Extra locked SOL
 must not be presented as guaranteed yield, guaranteed rewards, or uncapped
-influence.
+influence. Every activation, reactivation, or later top-up extends the
+position's unlock time to at least two weeks after the latest deposit
+(`docs/decisions/0027-mvp-custody-program-page-binding-and-top-up-lock.md`).
 
 The original discoverer and prior reactivators are historical recommenders for
 that page. They may lock additional SOL at any time to increase their share of
@@ -116,6 +118,8 @@ or treated as a full withdrawal to `0 SOL` with the full-withdrawal warning.
 Users support a recommendation by contributing a fixed `0.01 SOL` for MVP.
 
 Support is not a refundable vote. It represents conviction and may make the supporter eligible for milestone rewards, badge upgrades, and reputation.
+
+On devnet, the custody program records each support in a per-recommendation support ledger with a rolling hash of supporters in order. Support contributions stay in a program-controlled vault with no release path until reward and treasury rules are approved (`docs/decisions/0028-mvp-custody-program-support-ledger-vault-hold-and-rollout-boundaries.md`).
 
 ### NFT Badge
 
