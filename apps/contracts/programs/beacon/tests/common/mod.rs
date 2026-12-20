@@ -161,6 +161,43 @@ pub fn top_up_ix(recommender: &Keypair, page_key: [u8; 32], amount_lamports: u64
     )
 }
 
+pub fn withdraw_ix(recommender: &Keypair, page_key: [u8; 32], amount_lamports: u64) -> Instruction {
+    let pdas = derive_pdas(&page_key);
+    let (stake_position, _) = derive_position(&page_key, &recommender.pubkey());
+    Instruction::new_with_bytes(
+        beacon::ID,
+        &beacon::instruction::WithdrawStake {
+            page_key,
+            amount_lamports,
+        }
+        .data(),
+        beacon::accounts::WithdrawStake {
+            recommender: recommender.pubkey(),
+            recommendation_state: pdas.recommendation_state,
+            stake_position,
+            stake_vault: pdas.stake_vault,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
+pub fn support_ix(supporter: &Keypair, page_key: [u8; 32]) -> Instruction {
+    let pdas = derive_pdas(&page_key);
+    Instruction::new_with_bytes(
+        beacon::ID,
+        &beacon::instruction::SupportRecommendation { page_key }.data(),
+        beacon::accounts::SupportRecommendation {
+            supporter: supporter.pubkey(),
+            recommendation_state: pdas.recommendation_state,
+            support_ledger: pdas.support_ledger,
+            support_vault: pdas.support_vault,
+            system_program: system_program::ID,
+        }
+        .to_account_metas(None),
+    )
+}
+
 pub fn read_state(svm: &LiteSVM, address: &Pubkey) -> RecommendationState {
     let account = svm.get_account(address).expect("account missing");
     RecommendationState::try_deserialize(&mut account.data.as_slice()).unwrap()
@@ -190,33 +227,6 @@ pub fn write_position(svm: &mut LiteSVM, address: &Pubkey, position: &StakePosit
         .try_serialize(&mut account.data.as_mut_slice())
         .unwrap();
     svm.set_account(*address, account).unwrap();
-}
-
-/// Test fixture until `withdraw_stake` exists: moves a position and the
-/// recommendation back to the inactive state left by a full withdrawal.
-pub fn simulate_full_withdrawal(
-    svm: &mut LiteSVM,
-    page_key: &[u8; 32],
-    recommender: &Keypair,
-    now: i64,
-) {
-    let pdas = derive_pdas(page_key);
-    let (position_address, _) = derive_position(page_key, &recommender.pubkey());
-
-    let mut position = read_position(svm, &position_address);
-    position.locked_lamports = 0;
-    position.last_change_at = now;
-    write_position(svm, &position_address, &position);
-
-    let mut state = read_state(svm, &pdas.recommendation_state);
-    state.total_locked_stake_lamports = 0;
-    state.inactivity_anchor_ts = now;
-    write_state(svm, &pdas.recommendation_state, &state);
-
-    let zero_rent = svm.minimum_balance_for_rent_exemption(0);
-    let mut vault = svm.get_account(&pdas.stake_vault).unwrap();
-    vault.lamports = zero_rent;
-    svm.set_account(pdas.stake_vault, vault).unwrap();
 }
 
 fn decode_base64(input: &str) -> Vec<u8> {

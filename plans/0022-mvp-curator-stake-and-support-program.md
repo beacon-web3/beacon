@@ -487,19 +487,19 @@ vault signing, position history, and inactivity-anchor rules.
 
 Acceptance criteria:
 
-- [ ] Withdrawal before `unlock_at` fails.
-- [ ] Partial withdrawals leaving less than `0.2 SOL` fail.
-- [ ] Partial withdrawals leaving at least `0.2 SOL` and full withdrawals
+- [x] Withdrawal before `unlock_at` fails.
+- [x] Partial withdrawals leaving less than `0.2 SOL` fail.
+- [x] Partial withdrawals leaving at least `0.2 SOL` and full withdrawals
   succeed after unlock.
-- [ ] `StakeVault` rent reserve stays funded after full withdrawal.
-- [ ] Position persists with zero balance; total locked stake updates correctly.
-- [ ] Inactivity anchor is set only when total locked stake becomes zero.
-- [ ] LiteSVM tests cover the full matrix and time warps.
+- [x] `StakeVault` rent reserve stays funded after full withdrawal.
+- [x] Position persists with zero balance; total locked stake updates correctly.
+- [x] Inactivity anchor is set only when total locked stake becomes zero.
+- [x] LiteSVM tests cover the full matrix and time warps.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor test` passes withdrawal tests.
-- [ ] `cargo clippy --all-targets -- -D warnings` passes.
+- [x] `cargo test` passes withdrawal tests (local LiteSVM run; `anchor test` deploys to devnet in this workspace).
+- [x] `cargo clippy --all-targets -- -D warnings` passes.
 
 Files likely touched:
 
@@ -522,28 +522,30 @@ cycle recording, and inactivity-anchor updates.
 
 Acceptance criteria:
 
-- [ ] Instruction transfers exactly `0.01 SOL` to `SupportVault`.
-- [ ] `SupportLedger` stores `support_count` and `last_supporter_hash` with the
+- [x] Instruction transfers exactly `0.01 SOL` to `SupportVault`.
+- [x] `SupportLedger` stores `support_count` and `last_supporter_hash` with the
   documented rolling SHA-256 hash chain.
-- [ ] Supporter numbers increment per recommendation starting at `1`.
-- [ ] The backend API enforces one support per wallet; a repeated on-chain
+- [x] Supporter numbers increment per recommendation starting at `1`.
+- [x] The backend API enforces one support per wallet; a repeated on-chain
   support from the same wallet is accepted (ADR 0028).
-- [ ] Support is accepted while active and while inactive, and never starts a
+- [x] Support is accepted while active and while inactive, and never starts a
   cycle.
-- [ ] Inactivity anchor updates only when total locked stake is zero.
-- [ ] LiteSVM tests cover success, repeated same-wallet support, hash chain
+- [x] Inactivity anchor updates only when total locked stake is zero.
+- [x] LiteSVM tests cover success, repeated same-wallet support, hash chain
   order, multi-wallet numbering, and active/inactive behavior.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor test` passes support tests.
-- [ ] `cargo clippy --all-targets -- -D warnings` passes.
+- [x] `cargo test` passes support tests (local LiteSVM run; `anchor test` deploys to devnet in this workspace).
+- [x] `cargo clippy --all-targets -- -D warnings` passes.
 
 Files likely touched:
 
+- `apps/contracts/programs/beacon/Cargo.toml`
 - `apps/contracts/programs/beacon/src/instructions/support.rs` (new)
 - `apps/contracts/programs/beacon/src/instructions.rs`
 - `apps/contracts/programs/beacon/src/lib.rs`
+- `apps/contracts/programs/beacon/tests/common/mod.rs`
 - `apps/contracts/programs/beacon/tests/test_support.rs` (new)
 
 Dependencies: Task 3.
@@ -561,20 +563,20 @@ edge cases.
 
 Acceptance criteria:
 
-- [ ] Stake vault invariant holds after a full sequence of stake and support
+- [x] Stake vault invariant holds after a full sequence of stake and support
   operations.
-- [ ] Support vault invariant holds after multiple supports.
-- [ ] Two recommendations with interleaved operations keep independent state,
+- [x] Support vault invariant holds after multiple supports.
+- [x] Two recommendations with interleaved operations keep independent state,
   vaults, and supporter numbering.
-- [ ] Multi-recommender scenario matches state total to the sum of positions.
-- [ ] Wrong seed, wrong owner, wrong signer, and missing-account cases fail.
-- [ ] Failed transactions do not change account state or vault lamports.
+- [x] Multi-recommender scenario matches state total to the sum of positions.
+- [x] Wrong seed, wrong owner, wrong signer, and missing-account cases fail.
+- [x] Failed transactions do not change account state or vault lamports.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor test` passes the full suite.
-- [ ] `cargo fmt --check` passes.
-- [ ] `cargo clippy --all-targets -- -D warnings` passes.
+- [x] `cargo test` passes the full suite (local LiteSVM run; `anchor test` deploys to devnet in this workspace).
+- [x] `cargo fmt --check` passes.
+- [x] `cargo clippy --all-targets -- -D warnings` passes.
 
 Files likely touched:
 

@@ -36,4 +36,19 @@ pub mod beacon {
     ) -> Result<()> {
         instructions::top_up::top_up_stake(ctx, page_key, amount_lamports)
     }
+
+    pub fn withdraw_stake(
+        ctx: Context<WithdrawStake>,
+        page_key: [u8; 32],
+        amount_lamports: u64,
+    ) -> Result<()> {
+        instructions::withdraw::withdraw_stake(ctx, page_key, amount_lamports)
+    }
+
+    pub fn support_recommendation(
+        ctx: Context<SupportRecommendation>,
+        page_key: [u8; 32],
+    ) -> Result<()> {
+        instructions::support::support_recommendation(ctx, page_key)
+    }
 }
