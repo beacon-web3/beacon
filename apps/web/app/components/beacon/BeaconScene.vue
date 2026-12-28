@@ -1,726 +1,449 @@
 <script setup lang="ts">
+import { createBeaconScene, type BeaconSceneHandle, type SceneMode } from '~/utils/beacon-scene/engine'
+import { MESSAGE_DELAY } from '~/utils/beacon-scene/logo-writer'
+
+// The homepage hero: fireflies over a foggy night field gather, swarm by
+// swarm, into the star of the Beacon logo, whose light then writes the B and
+// reveals the name under it.
+// It starts by itself after a moment (scrolling, a scroll key or a click
+// starts it early) and never holds the page: scrolling it fully out of view
+// mid-sequence jumps to the finished scene. The animation lives in
+// utils/beacon-scene; only the coarse mode reaches the template.
+const props = defineProps<{
+  // id of the section the "See what Beacon is" button scrolls to
+  aboutTarget: string
+}>()
+
 const { t } = useI18n()
-
-type State = 'idle' | 'swarm' | 'form' | 'recede' | 'bloom' | 'done'
-
-interface Point {
-  x: number
-  y: number
-}
-
-interface Firefly {
-  x: number
-  y: number
-  angle: number
-  baseSpeed: number
-  speed: number
-  wanderT: number
-  wanderFreq: number
-  driftBias: number
-  size: number
-  flickerPhase: number
-  flickerSpeed: number
-  // swarm / flock
-  flockDelay: number
-  lateralOffset: number
-  approach: number
-  orbitAngle: number
-  orbitSpeed: number
-  joinTime: number
-  // form / recede targets
-  targetX: number
-  targetY: number
-  recedeBaseX: number
-  recedeBaseY: number
-  // mouse-flee velocity, decays back to 0 once the cursor moves on
-  fleeVx: number
-  fleeVy: number
-}
-
-interface BgStar {
-  x: number
-  y: number
-  r: number
-  phase: number
-  speed: number
-}
-
-const state = shallowRef<State>('idle')
-// The scene plays once per load: only the initial idle state accepts a
-// click, so a finished run stays finished and its payoff line stays up.
-const isInteractive = computed(() => state.value === 'idle')
+const localePath = useLocalePath()
 
 const sectionEl = ref<HTMLElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
+const logoCmp = ref<ComponentPublicInstance | null>(null)
+const nameEl = ref<HTMLElement | null>(null)
 
-// Animation state lives outside Vue reactivity: it changes every frame and
-// only the coarse `state` machine needs to reach the template (for the
-// button's disabled/cursor/aria state).
-let ctx: CanvasRenderingContext2D | null = null
-let W = 0
-let H = 0
-let DPR = 1
-let rafId = 0
-let inView = false
-let stateStart = 0
-let recedeScale = 1
-let starCenter: Point = { x: 0, y: 0 }
-let finalCenter: Point = { x: 0, y: 0 }
-let swarmStart: Point = { x: 0, y: 0 }
-let durations = { swarm: 7000, form: 2600, recede: 1900, bloom: 750 }
-let fireflies: Firefly[] = []
-let bgStars: BgStar[] = []
-// mouse-flee (desktop): cursor position in section-relative CSS pixels.
-// Non-reactive on purpose — it changes on every pointer event.
-let pointerActive = false
-let pointerX = 0
-let pointerY = 0
-let resizeObserver: ResizeObserver | null = null
-let intersectionObserver: IntersectionObserver | null = null
+const mode = shallowRef<SceneMode>('idle')
+const hintVisible = shallowRef(false)
+// when the ending plays out, the message waits for the name; otherwise
+// (scrolled away, reduced motion) it keeps its short default delay
+const messageDelay = shallowRef<string | undefined>()
+// the calls to action follow the message
+const actionsDelay = shallowRef<string | undefined>()
 
-// ---------- helpers ----------
-function rand(a: number, b: number) {
-  return a + Math.random() * (b - a)
-}
+// The layout hides its header while the scene fills the screen and slides it
+// in once the visitor scrolls past the scene. After that it stays, even when
+// they scroll back up: by then the animation has finished.
+const headerRevealed = useState('beacon-hero-header-revealed', () => false)
 
-function lerp(a: number, b: number, t: number) {
-  return a + (b - a) * t
-}
+let scene: BeaconSceneHandle | null = null
+let headerObserver: IntersectionObserver | null = null
+let hintTimer: ReturnType<typeof setTimeout> | undefined
 
-function easeInOutCubic(t: number) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
-}
-
-function easeOutCubic(t: number) {
-  return 1 - Math.pow(1 - t, 3)
-}
-
-function easeInCubic(t: number) {
-  return t * t * t
-}
-
-function starVertices(cx: number, cy: number, outerR: number, innerR: number, spikes: number) {
-  const verts: Point[] = []
-  const step = Math.PI / spikes
-  let rot = -Math.PI / 2
-  for (let i = 0; i < spikes; i++) {
-    verts.push({ x: cx + Math.cos(rot) * outerR, y: cy + Math.sin(rot) * outerR })
-    rot += step
-    verts.push({ x: cx + Math.cos(rot) * innerR, y: cy + Math.sin(rot) * innerR })
-    rot += step
-  }
-  return verts
-}
-
-function starOutlinePoints(
-  cx: number,
-  cy: number,
-  outerR: number,
-  innerR: number,
-  spikes: number,
-  count: number
-) {
-  const verts = starVertices(cx, cy, outerR, innerR, spikes)
-  const segLens: number[] = []
-  let total = 0
-  for (let i = 0; i < verts.length; i++) {
-    const a = verts[i]!
-    const b = verts[(i + 1) % verts.length]!
-    const d = Math.hypot(b.x - a.x, b.y - a.y)
-    segLens.push(d)
-    total += d
-  }
-  const pts: Point[] = []
-  for (let i = 0; i < count; i++) {
-    let dist = (i / count) * total
-    let segIdx = 0
-    while (dist > segLens[segIdx]!) {
-      dist -= segLens[segIdx]!
-      segIdx++
-      if (segIdx >= segLens.length) {
-        segIdx = segLens.length - 1
-        break
-      }
-    }
-    const a = verts[segIdx]!
-    const b = verts[(segIdx + 1) % verts.length]!
-    const t = segLens[segIdx]! > 0 ? dist / segLens[segIdx]! : 0
-    pts.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) })
-  }
-  return pts
-}
-
-function shuffle<T>(arr: T[]) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = arr[i]!
-    arr[i] = arr[j]!
-    arr[j] = tmp
-  }
-  return arr
-}
-
-// ---------- fireflies ----------
-function computeFireflyCount() {
-  const area = W * H
-  return Math.max(40, Math.min(180, Math.round(area / 9000)))
-}
-
-function spawnWander(f: Firefly) {
-  f.x = rand(0, W)
-  // bias toward the bottom of the screen, like fireflies near the ground
-  f.y = H * (1 - Math.pow(Math.random(), 2))
-  f.angle = rand(0, Math.PI * 2)
-  f.baseSpeed = rand(0.12, 0.4)
-  f.speed = f.baseSpeed
-  f.wanderT = rand(0, 100)
-  f.wanderFreq = rand(0.006, 0.014)
-  f.driftBias = rand(-0.015, -0.045) // gentle upward drift, like rising off the grass
-  f.fleeVx = 0
-  f.fleeVy = 0
-}
-
-function buildFireflies() {
-  const count = computeFireflyCount()
-  fireflies = []
-  for (let i = 0; i < count; i++) {
-    const f: Firefly = {
-      x: 0,
-      y: 0,
-      angle: 0,
-      baseSpeed: 0,
-      speed: 0,
-      wanderT: 0,
-      wanderFreq: 0,
-      driftBias: 0,
-      size: rand(0.5, 1.1),
-      flickerPhase: rand(0, Math.PI * 2),
-      flickerSpeed: rand(0.02, 0.05),
-      flockDelay: 0,
-      lateralOffset: rand(-1, 1),
-      approach: rand(0.06, 0.13),
-      orbitAngle: rand(0, Math.PI * 2),
-      orbitSpeed: rand(0.06, 0.14) * (Math.random() < 0.5 ? 1 : -1),
-      joinTime: 0,
-      targetX: 0,
-      targetY: 0,
-      recedeBaseX: 0,
-      recedeBaseY: 0,
-      fleeVx: 0,
-      fleeVy: 0
-    }
-    spawnWander(f)
-    fireflies.push(f)
-  }
-}
-
-// ---------- background static stars ----------
-function buildBgStars() {
-  bgStars = []
-  for (let i = 0; i < 60; i++) {
-    bgStars.push({
-      x: Math.random(),
-      y: Math.random(),
-      r: Math.random() * 1.2 + 0.3,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.4 + Math.random() * 0.6
-    })
-  }
-}
-
-// ---------- state machine ----------
-// idle -> swarm -> form -> recede -> bloom -> done (terminal until reload)
-function goState(s: State, now: number) {
-  state.value = s
-  stateStart = now
-
-  if (s === 'swarm') {
-    let sx = 0
-    let sy = 0
-    fireflies.forEach((f) => {
-      sx += f.x
-      sy += f.y
-    })
-    swarmStart = { x: sx / fireflies.length, y: sy / fireflies.length }
-    fireflies.forEach((f) => {
-      f.flockDelay = Math.pow(Math.random(), 1.6)
-      f.lateralOffset = rand(-1, 1)
-      f.orbitAngle = rand(0, Math.PI * 2)
-      // a handful join immediately as the flock's core, the rest trickle in
-      // over the first ~70% of the swarm phase
-      f.joinTime = Math.pow(Math.random(), 0.6) * 0.7
-    })
-  } else if (s === 'form') {
-    starCenter = { x: W * 0.84, y: H * 0.18 }
-    const outerR = Math.min(W, H) * 0.055
-    const innerR = outerR * 0.4
-    const pts = shuffle(starOutlinePoints(starCenter.x, starCenter.y, outerR, innerR, 4, fireflies.length))
-    fireflies.forEach((f, i) => {
-      f.targetX = pts[i]!.x
-      f.targetY = pts[i]!.y
-    })
-  } else if (s === 'recede') {
-    fireflies.forEach((f) => {
-      f.recedeBaseX = f.x
-      f.recedeBaseY = f.y
-    })
-    finalCenter = { x: W * 0.84, y: H * 0.18 }
-  } else if (s === 'idle') {
-    fireflies.forEach(spawnWander)
-  }
-}
-
-function flockPath(t: number): Point {
-  const target = { x: W * 0.84, y: H * 0.18 }
-  const overallEase = easeInOutCubic(t)
-  const baseX = lerp(swarmStart.x, target.x, overallEase)
-  const baseY = lerp(swarmStart.y, target.y, overallEase)
-  // sweeps left/right and up/down several times, settling as it nears the
-  // target — like a flock banking before landing
-  const sweepCyclesX = 5.9
-  const sweepCyclesY = 3.8
-  const ampX = W * 0.24 * Math.pow(1 - t, 2)
-  const ampY = H * 0.14 * Math.pow(1 - t, 2)
-  const phaseX = t * Math.PI * 2 * sweepCyclesX
-  const phaseY = t * Math.PI * 2 * sweepCyclesY + 1.1
-  return {
-    x: baseX + Math.sin(phaseX) * ampX,
-    y: baseY + Math.sin(phaseY) * ampY
-  }
-}
-
-// ---------- update ----------
-// Mouse-flee constants: the impulse is applied every frame the cursor stays
-// close, so it stays small and lets friction cap the resulting speed well
-// below a visible streak.
-const FLEE_FRICTION = 0.86 // per-frame decay of the flee velocity
-const FLEE_FORCE = 1.1 // point-blank impulse, scaled by falloff²
-const FLEE_MAX_SPEED = 7 // hard cap in px/frame so nothing rockets away
-const FLEE_CURL = 0.45 // sideways bias so the scatter isn't a perfect radial burst
-
-function fleeRadius() {
-  return Math.max(110, Math.min(W, H) * 0.32)
-}
-
-function fleeStep(f: Firefly) {
-  if (pointerActive) {
-    const dx = f.x - pointerX
-    const dy = f.y - pointerY
-    const d = Math.hypot(dx, dy)
-    const radius = fleeRadius()
-    if (d < radius) {
-      const falloff = 1 - d / radius
-      const push = falloff * falloff * FLEE_FORCE
-      // fall back to the firefly's own heading if it sits exactly on the
-      // cursor, so a 0-length direction can never produce NaN
-      const inv = d > 0.001 ? 1 / d : 0
-      const ux = inv ? dx * inv : Math.cos(f.angle)
-      const uy = inv ? dy * inv : Math.sin(f.angle)
-      const curl = FLEE_CURL * f.lateralOffset
-      f.fleeVx += (ux - uy * curl) * push
-      f.fleeVy += (uy + ux * curl) * push
-    }
-  }
-
-  if (f.fleeVx === 0 && f.fleeVy === 0) return
-  const speed = Math.hypot(f.fleeVx, f.fleeVy)
-  if (speed > FLEE_MAX_SPEED) {
-    f.fleeVx = (f.fleeVx / speed) * FLEE_MAX_SPEED
-    f.fleeVy = (f.fleeVy / speed) * FLEE_MAX_SPEED
-  }
-  f.x += f.fleeVx
-  f.y += f.fleeVy
-  f.fleeVx *= FLEE_FRICTION
-  f.fleeVy *= FLEE_FRICTION
-  if (Math.abs(f.fleeVx) < 0.01) f.fleeVx = 0
-  if (Math.abs(f.fleeVy) < 0.01) f.fleeVy = 0
-}
-
-function wanderStep(f: Firefly) {
-  f.wanderT += f.wanderFreq
-  // smooth meandering turn, like a firefly drifting on air currents
-  f.angle += Math.sin(f.wanderT * 2.1 + f.flickerPhase) * 0.045
-  // occasional erratic dart, real fireflies don't move in smooth lines
-  if (Math.random() < 0.012) f.angle += rand(-0.9, 0.9)
-  // speed pulses between a slow hover and a quicker dart
-  f.speed = f.baseSpeed * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(f.wanderT * 1.6)))
-  f.x += Math.cos(f.angle) * f.speed
-  f.y += Math.sin(f.angle) * f.speed + f.driftBias
-  // occasionally nudge the drift bias so vertical motion isn't monotonic
-  if (Math.random() < 0.008) f.driftBias = rand(-0.05, 0.03)
-
-  // seamless wraparound at the edges, no bounce
-  const pad = 15
-  if (f.x < -pad) f.x = W + pad
-  else if (f.x > W + pad) f.x = -pad
-  if (f.y < -pad) f.y = H + pad
-  else if (f.y > H + pad) f.y = -pad
-}
-
-function updateSwarm(now: number) {
-  const t = Math.min(1, (now - stateStart) / durations.swarm)
-  const tailStrength = 0.32 // how far back in time the tail reaches
-  const baseWidth = Math.min(W, H) * 0.05
-  fireflies.forEach((f) => {
-    if (t < f.joinTime) {
-      // hasn't joined the flock yet — keep wandering independently
-      wanderStep(f)
-      return
-    }
-    const ti = Math.max(0, t - f.flockDelay * tailStrength)
-    const pos = flockPath(ti)
-    const posAhead = flockPath(Math.min(1, ti + 0.01))
-    const dx = posAhead.x - pos.x
-    const dy = posAhead.y - pos.y
-    const len = Math.hypot(dx, dy) || 1
-    const nx = -dy / len
-    const ny = dx / len // perpendicular to travel direction
-    const tnx = dx / len
-    const tny = dy / len // tangent, along travel direction
-
-    // orbiting corkscrew around the path line, for a sense of 3D depth
-    f.orbitAngle += f.orbitSpeed
-    const orbitR = baseWidth * 0.55 * (1 - f.flockDelay * 0.4)
-    const orbitPerp = Math.cos(f.orbitAngle) * orbitR
-    const orbitTangent = Math.sin(f.orbitAngle) * orbitR * 0.6
-
-    const widthNow = baseWidth * (1 - f.flockDelay * 0.55)
-    const lateral = f.lateralOffset * widthNow + orbitPerp
-
-    const tx = pos.x + nx * lateral + tnx * orbitTangent
-    const ty = pos.y + ny * lateral + tny * orbitTangent
-    f.x += (tx - f.x) * f.approach
-    f.y += (ty - f.y) * f.approach
-  })
-  if (t >= 1) goState('form', now)
-}
-
-function updateForm(now: number) {
-  const t = Math.min(1, (now - stateStart) / durations.form)
-  fireflies.forEach((f) => {
-    // same exponential chase used in the swarm, just re-aimed at the star
-    // point — continuing the same motion rule keeps velocity continuous
-    // across the handoff
-    f.x += (f.targetX - f.x) * f.approach
-    f.y += (f.targetY - f.y) * f.approach
-  })
-  if (t >= 1) goState('recede', now)
-}
-
-function updateRecede(now: number) {
-  const t = Math.min(1, (now - stateStart) / durations.recede)
-  const ease = easeInCubic(t)
-  recedeScale = lerp(1, 0.015, ease)
-  fireflies.forEach((f) => {
-    f.x = finalCenter.x + (f.recedeBaseX - starCenter.x) * recedeScale
-    f.y = finalCenter.y + (f.recedeBaseY - starCenter.y) * recedeScale
-  })
-  if (t >= 1) goState('bloom', now)
-}
-
-function updateBloom(now: number) {
-  if (now - stateStart >= durations.bloom) goState('done', now)
-}
-
-// ---------- draw ----------
-function draw(now: number, context: CanvasRenderingContext2D) {
-  context.setTransform(DPR, 0, 0, DPR, 0, 0)
-  // trailing fade
-  const trailAlpha = state.value === 'idle' ? 0.18 : 0.3
-  context.fillStyle = `rgba(5,7,13,${trailAlpha})`
-  context.fillRect(0, 0, W, H)
-
-  // background twinkle stars
-  context.save()
-  bgStars.forEach((s) => {
-    const tw = 0.5 + 0.5 * Math.sin(now * 0.001 * s.speed + s.phase)
-    context.globalAlpha = 0.15 + tw * 0.35
-    context.fillStyle = '#cdd6f0'
-    context.beginPath()
-    context.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2)
-    context.fill()
-  })
-  context.restore()
-
-  context.globalCompositeOperation = 'lighter'
-
-  if (state.value === 'done' || state.value === 'bloom') {
-    // pulsing 4-point beacon star
-    const pulse = 0.85 + 0.15 * Math.sin(now * 0.0025)
-    const growth = state.value === 'bloom'
-      ? easeOutCubic(Math.min(1, (now - stateStart) / durations.bloom))
-      : 1
-    const baseOuterR = 20
-    const outerR = baseOuterR * pulse * growth
-    const innerR = outerR * 0.32
-
-    // soft ambient glow behind the star, kept tight so it doesn't wash out
-    // the points
-    const glowR = outerR * 1.6
-    const grad = context.createRadialGradient(finalCenter.x, finalCenter.y, 0, finalCenter.x, finalCenter.y, glowR)
-    grad.addColorStop(0, `rgba(255,243,206,${0.35 * growth})`)
-    grad.addColorStop(0.5, `rgba(255,210,122,${0.14 * growth})`)
-    grad.addColorStop(1, 'rgba(255,210,122,0)')
-    context.fillStyle = grad
-    context.beginPath()
-    context.arc(finalCenter.x, finalCenter.y, glowR, 0, Math.PI * 2)
-    context.fill()
-
-    // the star itself, drawn sharp on top of the glow
-    const pts = starVertices(finalCenter.x, finalCenter.y, outerR, innerR, 4)
-    context.beginPath()
-    pts.forEach((p, i) => {
-      if (i === 0) context.moveTo(p.x, p.y)
-      else context.lineTo(p.x, p.y)
-    })
-    context.closePath()
-    context.fillStyle = `rgba(255,250,235,${(0.9 + pulse * 0.1) * growth})`
-    context.fill()
-    context.strokeStyle = `rgba(255,255,250,${0.9 * growth})`
-    context.lineWidth = 0.6
-    context.stroke()
-
-    // a bright core point, visible even at growth 0 so there's no gap
-    // before the star appears
-    context.fillStyle = `rgba(255,253,245,${lerp(1, 0.9 + pulse * 0.1, growth)})`
-    context.beginPath()
-    context.arc(finalCenter.x, finalCenter.y, lerp(1.4, 0, growth), 0, Math.PI * 2)
-    context.fill()
-  } else {
-    const scaleBoost = state.value === 'recede'
-      ? lerp(1, 3.2, easeInCubic(Math.min(1, (now - stateStart) / durations.recede)))
-      : 1
-    fireflies.forEach((f) => {
-      const flick = 0.55 + 0.45 * Math.sin(now * f.flickerSpeed + f.flickerPhase)
-      // fireflies that are actively fleeing flare up, so the dodge reads as
-      // a startle rather than a silent reposition
-      const agitate = Math.min(1, Math.hypot(f.fleeVx, f.fleeVy) * 0.22)
-      const r = f.size * (0.8 + flick * 0.6) * (1 + agitate * 0.35) * (state.value === 'recede' ? scaleBoost * 0.5 + 0.5 : 1)
-      const alpha = Math.min(1, 0.35 + flick * 0.55 + agitate * 0.3)
-      const grad = context.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 3)
-      grad.addColorStop(0, `rgba(255,235,190,${alpha})`)
-      grad.addColorStop(0.4, `rgba(255,210,122,${alpha * 0.45})`)
-      grad.addColorStop(1, 'rgba(255,210,122,0)')
-      context.fillStyle = grad
-      context.beginPath()
-      context.arc(f.x, f.y, r * 3, 0, Math.PI * 2)
-      context.fill()
-      context.fillStyle = `rgba(255,250,230,${Math.min(1, alpha + 0.2)})`
-      context.beginPath()
-      context.arc(f.x, f.y, r, 0, Math.PI * 2)
-      context.fill()
-    })
-  }
-  context.globalCompositeOperation = 'source-over'
-}
-
-// ---------- loop ----------
-function loop(now: number) {
-  rafId = 0
-  if (!inView || document.hidden) return
-
-  switch (state.value) {
-    case 'idle':
-      // flee runs first so wanderStep's edge wrap catches anything the
-      // cursor shoved off-screen
-      fireflies.forEach((f) => {
-        fleeStep(f)
-        wanderStep(f)
-      })
-      break
-    case 'swarm':
-      updateSwarm(now)
-      break
-    case 'form':
-      updateForm(now)
-      break
-    case 'recede':
-      updateRecede(now)
-      break
-    case 'bloom':
-      updateBloom(now)
-      break
-    case 'done':
-      break
-  }
-
-  if (ctx) draw(now, ctx)
-  rafId = requestAnimationFrame(loop)
-}
-
-function ensureLoop() {
-  if (rafId === 0 && inView && !document.hidden) {
-    rafId = requestAnimationFrame(loop)
-  }
-}
-
-// ---------- setup ----------
-function resize() {
-  const el = sectionEl.value
-  const canvas = canvasEl.value
-  if (!el || !canvas) return
-  DPR = Math.min(window.devicePixelRatio || 1, 2)
-  W = el.clientWidth
-  H = el.clientHeight
-  canvas.width = Math.round(W * DPR)
-  canvas.height = Math.round(H * DPR)
-  ctx?.setTransform(DPR, 0, 0, DPR, 0, 0)
-}
-
-function activate() {
-  if (state.value === 'idle') {
-    goState('swarm', performance.now())
-  }
-}
-
-// ---------- mouse-flee ----------
-// Desktop mice only (pointerType 'mouse'): touch pointers would otherwise
-// shove fireflies around under the user's finger while they're trying to
-// read or tap the scene, and the flee is a hover delight, not a tap one.
-function onPointerMove(e: PointerEvent) {
-  if (e.pointerType !== 'mouse' || !sectionEl.value) return
-  const rect = sectionEl.value.getBoundingClientRect()
-  pointerX = e.clientX - rect.left
-  pointerY = e.clientY - rect.top
-  pointerActive = true
-}
-
-function onPointerLeave() {
-  pointerActive = false
-}
-
-function onVisibilityChange() {
-  ensureLoop()
-}
+const buttonLabel = computed(() => (mode.value === 'idle' ? t('home.beaconScene.playLabel') : t('home.beaconScene.playingLabel')))
 
 onMounted(() => {
-  ctx = canvasEl.value?.getContext('2d') ?? null
-  if (!ctx) return
+  const section = sectionEl.value
+  const canvas = canvasEl.value
+  const logo = logoCmp.value?.$el as SVGSVGElement | undefined
+  if (!section || !canvas || !logo) return
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    durations = { swarm: 1, form: 700, recede: 900, bloom: 300 }
-  }
+  // a fresh visit to the scene starts with the header hidden; arriving
+  // already scrolled past it (e.g. a /#how-it-works link) reveals it at once
+  headerRevealed.value = false
+  headerObserver = new IntersectionObserver((entries) => {
+    const e = entries[entries.length - 1]
+    if (!e || e.isIntersecting) return
+    headerRevealed.value = true
+    headerObserver?.disconnect()
+    headerObserver = null
+    // a little more than the header's 64px: "See what Beacon is" scrolls the
+    // next section to just below the header, which leaves the scene's bottom
+    // edge exactly on a 64px line, and an edge-touching scene still counts as
+    // intersecting
+  }, { rootMargin: '-80px 0px 0px 0px' })
+  headerObserver.observe(section)
 
-  buildBgStars()
-  resize()
-  buildFireflies()
-  stateStart = performance.now()
-
-  resizeObserver = new ResizeObserver(() => {
-    resize()
-    if (state.value === 'idle') buildFireflies()
+  scene = createBeaconScene({
+    scene: section,
+    canvas,
+    logo,
+    name: nameEl.value,
+    autoStartDelay: 1.2,
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    onModeChange(m, animated) {
+      if (m === 'done' && animated) {
+        messageDelay.value = `${MESSAGE_DELAY}s`
+        actionsDelay.value = `${MESSAGE_DELAY + 0.9}s`
+      }
+      mode.value = m
+      if (m === 'done') hintTimer = setTimeout(() => (hintVisible.value = true), 1400)
+    }
   })
-  if (sectionEl.value) resizeObserver.observe(sectionEl.value)
-
-  intersectionObserver = new IntersectionObserver((entries) => {
-    inView = entries.some(entry => entry.isIntersecting)
-    ensureLoop()
-  })
-  if (sectionEl.value) intersectionObserver.observe(sectionEl.value)
-
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  sectionEl.value?.addEventListener('pointermove', onPointerMove)
-  sectionEl.value?.addEventListener('pointerleave', onPointerLeave)
-  ensureLoop()
 })
 
 onBeforeUnmount(() => {
-  if (rafId !== 0) cancelAnimationFrame(rafId)
-  rafId = 0
-  resizeObserver?.disconnect()
-  intersectionObserver?.disconnect()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  sectionEl.value?.removeEventListener('pointermove', onPointerMove)
-  sectionEl.value?.removeEventListener('pointerleave', onPointerLeave)
+  scene?.destroy()
+  scene = null
+  headerObserver?.disconnect()
+  headerObserver = null
+  clearTimeout(hintTimer)
 })
+
+function play() {
+  scene?.start()
+}
+
+// a smooth scroll down to what Beacon is (an instant jump for reduced motion)
+function showAbout(event: MouseEvent) {
+  const target = document.getElementById(props.aboutTarget)
+  if (!target) return
+  event.preventDefault()
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+}
 </script>
 
 <template>
   <section
     ref="sectionEl"
-    class="beacon-scene relative isolate h-[72vh] max-h-[46rem] min-h-[26rem] w-full overflow-hidden border-y border-rule select-none lg:h-[93.6vh] lg:max-h-[59.8rem] lg:min-h-[33.8rem]"
+    class="beacon-scene"
+    :data-mode="mode"
   >
     <canvas
       ref="canvasEl"
-      class="absolute inset-0 block h-full w-full"
       aria-hidden="true"
     />
+    <div
+      class="beacon-scene-vignette"
+      aria-hidden="true"
+    />
+
+    <BeaconSceneLogo
+      ref="logoCmp"
+      class="beacon-scene-logo"
+      :class="{ 'is-lit': mode === 'done' }"
+      :label="t('home.beaconScene.logoLabel')"
+    />
+
+    <!-- revealed by the beacon's light once the B is written; the logo is
+         already labelled, so the name isn't announced twice -->
+    <p
+      ref="nameEl"
+      class="beacon-scene-name"
+      aria-hidden="true"
+    >
+      {{ t('home.beaconScene.logoLabel') }}<span class="beacon-scene-name-glint">{{ t('home.beaconScene.logoLabel') }}</span>
+    </p>
+
+    <!-- the message, then the calls to action, in one column under the name;
+         it sits above the scene's hit button so the buttons can be clicked -->
+    <div class="beacon-scene-copy">
+      <i18n-t
+        keypath="home.beaconScene.finishMessage"
+        tag="p"
+        class="beacon-scene-message"
+        :class="{ 'is-visible': mode === 'done' }"
+        :style="{ transitionDelay: messageDelay }"
+      >
+        <template #lineBreak>
+          <br>
+        </template>
+      </i18n-t>
+
+      <!-- hidden (and out of the tab order) until the scene is done; the
+           dark class gives the Nuxt UI buttons their on-dark colours -->
+      <div
+        class="beacon-scene-actions dark"
+        :class="{ 'is-visible': mode === 'done' }"
+        :style="{ transitionDelay: mode === 'done' ? actionsDelay : undefined }"
+      >
+        <UButton
+          :to="localePath('/signup')"
+          :label="t('home.primaryCta')"
+          color="primary"
+          size="lg"
+          trailing-icon="i-lucide-arrow-right"
+          class="justify-center"
+        />
+        <UButton
+          :href="`#${aboutTarget}`"
+          :label="t('home.beaconScene.aboutCta')"
+          color="neutral"
+          variant="outline"
+          size="lg"
+          class="justify-center"
+          @click="showAbout"
+        />
+      </div>
+    </div>
 
     <div
-      class="beacon-scene-vignette pointer-events-none absolute inset-0"
+      class="beacon-scene-hint"
+      :class="{ 'is-hidden': !hintVisible }"
       aria-hidden="true"
-    />
-
-    <img
-      src="/img/bushes-fg.webp"
-      alt=""
-      draggable="false"
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 bottom-0 h-auto max-h-[45vh] w-full object-cover object-bottom"
     >
+      <span>{{ t('home.beaconScene.scrollHint') }}</span>
+      <span class="beacon-scene-chev" />
+    </div>
 
-    <!--
-      The payoff line: fades in once the sequence reaches 'done' and stays
-      up, because a finished scene is terminal (clicking it again does
-      nothing). It is centered on the section's width; at sm and up it sits
-      at the star's height — the same 18% the canvas uses for finalCenter —
-      so text and star stay vertically aligned through any resize. Below sm
-      a screen-centered line at the star's height would collide with the
-      star (the French sentence is ~275px wide but phones only have ~210px
-      of clear space beside it), so there the line drops 6rem below the
-      star's row instead. The {lineBreak} slot after the opening word
-      carries a <wbr> soft break plus a <br> hidden at the sm breakpoint
-      and up, so phones wrap after "Together," instead of orphaning the
-      last word.
-    -->
-    <i18n-t
-      keypath="home.beaconScene.finishMessage"
-      tag="p"
-      class="beacon-scene-message pointer-events-none absolute left-1/2 top-[calc(18%_+_6rem)] w-max max-w-[90vw] text-center text-lg leading-snug font-semibold tracking-[-0.02em] transition-opacity delay-150 duration-1000 sm:top-[18%] sm:text-xl lg:text-2xl"
-      :class="state === 'done' ? 'opacity-100' : 'opacity-0'"
-      :style="{ transform: 'translate(-50%, -50%)' }"
-    >
-      <template #lineBreak>
-        <wbr><br class="sm:hidden">
-      </template>
-    </i18n-t>
-
-    <!--
-      The whole scene is the control: a transparent full-bleed button replaces
-      the standalone demo's visible "Ignite the Beacon" button. It plays the
-      sequence once and then locks, so a finished run (and its payoff line)
-      can't be swept away by a replay.
-    -->
+    <!-- the whole scene is the control: a click only starts the sequence
+         early; once it plays, it plays at its own pace -->
     <button
       type="button"
-      class="absolute inset-0 h-full w-full appearance-none border-0 bg-transparent p-0"
-      :class="isInteractive ? 'cursor-pointer' : 'cursor-default'"
-      :disabled="!isInteractive"
-      :aria-label="t('home.beaconScene.playLabel')"
-      @click="activate"
+      class="beacon-scene-hit"
+      :disabled="mode === 'done'"
+      :aria-label="buttonLabel"
+      @click="play"
     />
   </section>
 </template>
 
 <style scoped>
 .beacon-scene {
-  background: radial-gradient(ellipse at 50% 30%, #0c1220, #05070d 70%);
+  --logo-top: 11svh;
+  --logo-h: clamp(76px, 15svh, 150px);
+  --name-gap: 1.75rem;
+  --name-size: clamp(1.9rem, 4.4svh, 2.75rem);
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 30rem;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: #07040d;
+  color: #e8ecf5;
+}
+
+.beacon-scene canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .beacon-scene-vignette {
-  background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-.beacon-scene button:focus-visible {
-  outline: 2px solid #74e0ff;
+.beacon-scene-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.beacon-scene:not([data-mode='idle']) .beacon-scene-hit {
+  cursor: default;
+}
+
+.beacon-scene-hit:focus-visible {
+  outline: 2px solid #ffd98a;
   outline-offset: -6px;
 }
 
-/* warm halo matching the star's glow, plus a dark base so the line stays
-   legible over the vignette and any bright firefly behind it */
+.beacon-scene-hint {
+  position: absolute;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(232, 236, 245, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.beacon-scene-hint.is-hidden {
+  opacity: 0;
+}
+
+.beacon-scene-chev {
+  width: 14px;
+  height: 14px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  animation: beacon-scene-chev 2.2s ease-in-out infinite;
+}
+
+@keyframes beacon-scene-chev {
+  0%,
+  100% {
+    transform: translateY(-3px) rotate(45deg);
+    opacity: 0.35;
+  }
+
+  50% {
+    transform: translateY(4px) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+/* Brand mark at top centre; the canvas lights its star. */
+.beacon-scene-logo {
+  position: absolute;
+  top: var(--logo-top);
+  left: 50%;
+  width: auto;
+  height: var(--logo-h);
+  aspect-ratio: 675 / 720;
+  overflow: visible;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: filter 1.8s ease;
+}
+
+.beacon-scene-logo.is-lit {
+  filter: drop-shadow(0 0 22px rgba(255, 206, 120, 0.28));
+}
+
+/* The name under the B. The star's light reveals it left to right: --p
+   (0 → 1, set by the logo writer) moves a soft edge across the word, led by
+   a warm glint. Plain coloured text and masks only: no background-clip or
+   filter, which can paint a box behind the word in some browsers. */
+.beacon-scene-name {
+  --p: 0;
+  --e: calc(var(--p) * 160% - 30%);
+  position: absolute;
+  top: calc(var(--logo-top) + var(--logo-h) + var(--name-gap));
+  left: 50%;
+  margin: 0;
+  /* centred under the B, not the B-and-star box (the star sits to its right) */
+  transform: translateX(calc(-50% - var(--logo-h) * 0.11));
+  font-size: var(--name-size);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ecebf1;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--e) - 10%), transparent calc(var(--e) + 10%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--e) - 10%), transparent calc(var(--e) + 10%));
+  pointer-events: none;
+}
+
+.beacon-scene-name-glint {
+  position: absolute;
+  inset: 0;
+  color: #ffd98a;
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--e) - 30%), #000 calc(var(--e) - 10%), transparent calc(var(--e) + 6%));
+  mask-image: linear-gradient(90deg, transparent calc(var(--e) - 30%), #000 calc(var(--e) - 10%), transparent calc(var(--e) + 6%));
+}
+
+.beacon-scene-copy {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--logo-top) + var(--logo-h) + var(--name-gap) + var(--name-size) + 1.1rem);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+  width: max-content;
+  max-width: 90vw;
+  /* on the B's axis, like the name */
+  transform: translateX(calc(-50% - var(--logo-h) * 0.11));
+  pointer-events: none;
+}
+
+.beacon-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 1.2s ease,
+    transform 1.2s ease,
+    visibility 0s linear 1.2s;
+}
+
+.beacon-scene-actions.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 1.2s ease,
+    transform 1.2s ease,
+    visibility 0s;
+}
+
+@media (max-width: 639px) {
+  .beacon-scene-copy {
+    gap: 1.5rem;
+  }
+
+  /* stacked, equal-width buttons on phones */
+  .beacon-scene-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .beacon-scene-message {
-  text-shadow:
-    0 1px 10px rgba(5, 7, 13, 0.65),
-    0 0 26px rgba(255, 210, 122, 0.35);
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-shadow: 0 1px 10px rgba(5, 7, 13, 0.7), 0 0 26px rgba(255, 210, 122, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2.2s ease 0.25s;
+}
+
+.beacon-scene-message.is-visible {
+  opacity: 1;
+}
+
+@media (min-width: 640px) {
+  .beacon-scene-message {
+    font-size: 1.25rem;
+  }
+
+  .beacon-scene-message br {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .beacon-scene-message {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .beacon-scene {
+    --logo-h: clamp(64px, 11svh, 110px);
+    --name-gap: 1.25rem;
+    --name-size: 1.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon-scene-chev {
+    animation: none;
+  }
 }
 </style>

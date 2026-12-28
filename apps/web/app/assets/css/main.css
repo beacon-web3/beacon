@@ -14,57 +14,88 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
 
-  --shadow-ledger: 0 1px 0 rgb(5 18 28 / 0.05), 0 18px 44px rgb(5 18 28 / 0.08);
+  --shadow-ledger: 0 1px 0 rgb(20 10 32 / 0.05), 0 18px 44px rgb(20 10 32 / 0.08);
   --shadow-ledger-dark:
-    0 1px 0 rgb(181 232 255 / 0.06), 0 24px 58px rgb(0 0 0 / 0.44);
+    0 1px 0 rgb(255 217 138 / 0.05), 0 24px 58px rgb(0 0 0 / 0.5);
 
-  --color-beacon-50: #effcff;
-  --color-beacon-100: #d6f8ff;
-  --color-beacon-200: #afeeff;
-  --color-beacon-300: #74e0ff;
-  --color-beacon-400: #22d3ee;
-  --color-beacon-500: #06b6d4;
-  --color-beacon-600: #0891b2;
-  --color-beacon-700: #0e7490;
-  --color-beacon-800: #155e75;
-  --color-beacon-900: #164e63;
-  --color-beacon-950: #083344;
+  /* Brand palette (decision 0029), taken from the homepage hero.
+     beacon: the star's gold, the primary accent. Gold is a light colour:
+     on light surfaces use 700 or darker for text and icons. */
+  --color-beacon-50: #fffaee;
+  --color-beacon-100: #fff1d3;
+  --color-beacon-200: #ffe2a6;
+  --color-beacon-300: #ffd27f;
+  --color-beacon-400: #ffc059;
+  --color-beacon-500: #f0a83a;
+  --color-beacon-600: #d4871f;
+  --color-beacon-700: #9a5d12;
+  --color-beacon-800: #834d13;
+  --color-beacon-900: #683e14;
+  --color-beacon-950: #3c2107;
 
-  --color-ledger-50: #f3f8fb;
-  --color-ledger-100: #e3eef5;
-  --color-ledger-200: #c8deea;
-  --color-ledger-300: #9fc5d8;
-  --color-ledger-400: #6fa5c0;
-  --color-ledger-500: #4d89a7;
-  --color-ledger-600: #3b6f8a;
-  --color-ledger-700: #325a70;
-  --color-ledger-800: #2d4c5d;
-  --color-ledger-900: #293f4d;
-  --color-ledger-950: #172a36;
+  /* velvet: the night sky, the secondary colour */
+  --color-velvet-50: #f7f3fb;
+  --color-velvet-100: #ede5f6;
+  --color-velvet-200: #dacbec;
+  --color-velvet-300: #bda5dd;
+  --color-velvet-400: #9a7cc6;
+  --color-velvet-500: #7a5aa8;
+  --color-velvet-600: #61458b;
+  --color-velvet-700: #4d3373;
+  --color-velvet-800: #362350;
+  --color-velvet-900: #221535;
+  --color-velvet-950: #140a20;
 
-  --color-canvas: #fafaf7;
+  /* mist: velvet-tinted greys, the neutral scale (Nuxt UI's text, borders and
+     surfaces); 900 and 950 are the night */
+  --color-mist-50: #f8f7fb;
+  --color-mist-100: #f0edf5;
+  --color-mist-200: #e1dcea;
+  --color-mist-300: #c7bfd4;
+  --color-mist-400: #9e94b1;
+  --color-mist-500: #786d8d;
+  --color-mist-600: #5d5270;
+  --color-mist-700: #463d57;
+  --color-mist-800: #2a2138;
+  --color-mist-900: #140c20;
+  --color-mist-950: #07040d;
+
+  --color-canvas: #f9f7fc;
   --color-paper: #ffffff;
-  --color-vellum: #f1f5f4;
-  --color-rule: #dbe5e4;
-  --color-ink: #071114;
-  --color-ink-muted: #435358;
-  --color-ink-faint: #7a8b90;
+  --color-vellum: #f3eff8;
+  --color-rule: #e4ddee;
+  --color-ink: #160c24;
+  --color-ink-muted: #514664;
+  --color-ink-faint: #827896;
   --color-reputation: #10b981;
   --color-reputation-muted: #e7fff5;
-  --color-ledger-line: #d4dfdf;
+  --color-ledger-line: #e2dbec;
+}
+
+/* Gold is too light for text on light surfaces: in light mode Nuxt UI's
+   primary (links, text, icons, focus rings) uses gold-700; solid primary
+   buttons stay bright gold with dark text (see app.config.ts). Doubled
+   selectors outrank the variables Nuxt UI injects. */
+:root:root {
+  --ui-primary: var(--ui-color-primary-700);
 }
 
 .dark {
-  --color-canvas: #050b10;
-  --color-paper: #09131a;
-  --color-vellum: #101c24;
-  --color-rule: #20313b;
-  --color-ink: #f4fbfd;
-  --color-ink-muted: #adc0c6;
-  --color-ink-faint: #71868e;
+  --color-canvas: #07040d;
+  --color-paper: #100919;
+  --color-vellum: #180e26;
+  --color-rule: #2b2040;
+  --color-ink: #f3f0f8;
+  --color-ink-muted: #bdb3cd;
+  --color-ink-faint: #81769a;
   --color-reputation: #34d399;
   --color-reputation-muted: #0d2d25;
-  --color-ledger-line: #263a45;
+  --color-ledger-line: #2d2242;
+}
+
+:root:root .dark,
+.dark.dark {
+  --ui-primary: var(--ui-color-primary-400);
 }
 
 @layer base {

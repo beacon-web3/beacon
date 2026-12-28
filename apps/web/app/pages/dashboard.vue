@@ -30,7 +30,7 @@ const socialAuthSucceeded = computed(() => route.query.social_auth === 'success'
         </div>
         <UIcon
           name="i-lucide-user-round-check"
-          class="size-8 shrink-0 text-beacon-600 dark:text-beacon-300"
+          class="size-8 shrink-0 text-beacon-700 dark:text-beacon-300"
         />
       </div>
 

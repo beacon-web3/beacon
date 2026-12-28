@@ -127,6 +127,10 @@
     },
     "beaconScene": {
       "playLabel": "Play the Beacon animation",
+      "playingLabel": "The Beacon animation is playing",
+      "scrollHint": "Scroll to explore",
+      "logoLabel": "Beacon",
+      "aboutCta": "See what Beacon is",
       "finishMessage": "Together,{lineBreak} we can light the way."
     }
   },

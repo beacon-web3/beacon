@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beacon — firefly scene prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  html { scrollbar-gutter: stable; }
+  html.scroll-locked { overflow: hidden; }
+  body {
+    margin: 0;
+    background: #07040d;
+    color: #e8ecf5;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* ---------- scene ---------- */
+  .scene {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 30rem;
+    overflow: hidden;
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background: #07040d;
+  }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .scene-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 85% 75% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  }
+  .scene-hit {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    appearance: none; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer;
+  }
+  .scene-hit[data-mode="playing"], .scene-hit[data-mode="done"] { cursor: default; }
+  .scene-hit:focus-visible { outline: 2px solid #74e0ff; outline-offset: -6px; }
+
+  .scene-hint {
+    position: absolute; left: 50%; bottom: max(1.75rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: .55rem;
+    font-size: .8rem; letter-spacing: .18em; text-transform: uppercase;
+    color: rgba(232, 236, 245, .72);
+    pointer-events: none;
+    transition: opacity .8s ease;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+  }
+  .scene-hint.is-hidden { opacity: 0; }
+  .scene-hint .chev {
+    width: 14px; height: 14px;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    animation: chev 2.2s ease-in-out infinite;
+  }
+  @keyframes chev {
+    0%, 100% { transform: translateY(-3px) rotate(45deg); opacity: .35; }
+    50% { transform: translateY(4px) rotate(45deg); opacity: 1; }
+  }
+
+  /* Brand mark at top centre. Only the "B" is markup; its star is the beacon
+     the fireflies light on the canvas, aligned to the anchor in the viewBox.
+     The B starts hidden by its writing mask and is written by the beacon's light. */
+  .scene {
+    --logo-top: 11svh; --logo-h: clamp(76px, 15svh, 150px);
+    --name-gap: 1.75rem; --name-size: clamp(1.9rem, 4.4svh, 2.75rem);
+  }
+  .scene-logo {
+    position: absolute; left: 50%; top: var(--logo-top);
+    height: var(--logo-h); width: auto; aspect-ratio: 675 / 720;
+    transform: translateX(-50%);
+    pointer-events: none; overflow: visible;
+    transition: filter 1.8s ease;
+  }
+  .scene-logo.is-lit { filter: drop-shadow(0 0 22px rgba(255, 206, 120, .28)); }
+  /* The name under the B. The star's light reveals it left to right: --p
+     (0 → 1, set by the writer) moves a soft edge across the word, led by a
+     warm glint. Plain coloured text and masks only: no background-clip or
+     filter, which can paint a box behind the word in some browsers. */
+  .scene-name {
+    --p: 0;
+    --e: calc(var(--p) * 160% - 30%);
+    position: absolute; left: 50%;
+    top: calc(var(--logo-top) + var(--logo-h) + var(--name-gap));
+    /* centred under the B, not the B-and-star box (the star sits to its right) */
+    transform: translateX(calc(-50% - var(--logo-h) * 0.11));
+    margin: 0;
+    font-size: var(--name-size); font-weight: 600; letter-spacing: -0.03em; line-height: 1;
+    color: #ecebf1;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--e) - 10%), transparent calc(var(--e) + 10%));
+    mask-image: linear-gradient(90deg, #000 calc(var(--e) - 10%), transparent calc(var(--e) + 10%));
+    pointer-events: none;
+  }
+  .scene-name-glint {
+    position: absolute; inset: 0;
+    color: #ffd98a;
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--e) - 30%), #000 calc(var(--e) - 10%), transparent calc(var(--e) + 6%));
+    mask-image: linear-gradient(90deg, transparent calc(var(--e) - 30%), #000 calc(var(--e) - 10%), transparent calc(var(--e) + 6%));
+  }
+  .scene-message {
+    position: absolute; left: 50%;
+    top: calc(var(--logo-top) + var(--logo-h) + var(--name-gap) + var(--name-size) + 2rem);
+    /* on the B's axis, like the name */
+    transform: translate(calc(-50% - var(--logo-h) * 0.11), -50%);
+    width: max-content; max-width: 90vw; margin: 0;
+    text-align: center; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;
+    font-size: 1.125rem;
+    pointer-events: none;
+    opacity: 0; transition: opacity 2.2s ease .25s;
+    text-shadow: 0 1px 10px rgba(5, 7, 13, .7), 0 0 26px rgba(255, 210, 122, .35);
+  }
+  .scene-message.is-visible { opacity: 1; }
+  .scene-message br { display: inline; }
+  @media (min-width: 640px) {
+    .scene-message { font-size: 1.25rem; }
+    .scene-message br { display: none; }
+  }
+  @media (min-width: 1024px) { .scene-message { font-size: 1.5rem; } }
+  @media (max-width: 639px) {
+    .scene { --logo-h: clamp(64px, 11svh, 110px); --name-gap: 1.25rem; --name-size: 1.65rem; }
+  }
+
+  /* ---------- placeholder page content (to test the scroll lock) ---------- */
+  .page { max-width: 64rem; margin: 0 auto; padding: 5rem 1.5rem 8rem; }
+  .page h2 { font-size: 2rem; letter-spacing: -0.02em; margin: 0 0 1rem; }
+  .page p { color: #a9b2c7; line-height: 1.7; max-width: 40rem; }
+  .page .card { border: 1px solid #1c2436; border-radius: 12px; padding: 2rem; margin-top: 3rem; background: #0a0e18; }
+
+  /* ---------- dev panel (prototype only) ---------- */
+  .dev {
+    position: fixed; top: 12px; right: 12px; z-index: 50;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    max-width: calc(100vw - 24px);
+    padding: .5rem .65rem; border-radius: 10px;
+    background: rgba(10, 14, 24, .78); border: 1px solid rgba(255, 255, 255, .08);
+    backdrop-filter: blur(6px);
+    font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b8c2d8;
+  }
+  .dev button, .dev select {
+    font: inherit; color: #e8ecf5; background: #182033; border: 1px solid #2a3550;
+    border-radius: 6px; padding: .3rem .5rem; cursor: pointer;
+  }
+  .dev label { display: flex; align-items: center; gap: .3rem; }
+  .dev #dev-phase { min-width: 9.5rem; color: #ffd27a; }
+  .dev.is-collapsed > :not(#dev-toggle) { display: none; }
+</style>
+</head>
+<body>
+
+<div class="dev" id="dev">
+  <button id="dev-toggle" title="Toggle panel">⚙</button>
+  <button id="dev-replay" title="Replay (R)">Replay</button>
+  <label>Speed
+    <select id="dev-speed">
+      <option value="0.5">0.5×</option>
+      <option value="0.75">0.75×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="dev-lock"> Lock scroll</label>
+  <label><input type="checkbox" id="dev-debug"> Debug</label>
+  <span id="dev-phase">idle</span>
+</div>
+
+<section class="scene" id="scene" aria-label="Beacon">
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+  <div class="scene-vignette" aria-hidden="true"></div>
+
+  <!-- viewBox spans the B and its star; the star's centre is at (882, 378) -->
+  <svg class="scene-logo" id="scene-logo" viewBox="345 232 675 720" role="img" aria-label="Beacon">
+    <defs>
+      <linearGradient id="logo-b" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#d9d8e0"/>
+      </linearGradient>
+      <radialGradient id="logo-glow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#fff6d6" stop-opacity="1"/>
+        <stop offset="0.18" stop-color="#ffd98a" stop-opacity=".75"/>
+        <stop offset="0.5" stop-color="#ffb84d" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="logo-soft" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+      <path id="logo-b-shape" d="M345 390H690C770 390 815 450 815 540C815 595 792 630 762 650C830 672 862 730 862 790C862 880 790 952 690 952H357C420 895 520 862 680 862C730 862 760 830 760 790C760 745 725 710 680 710H500V620H655C695 620 720 585 720 548C720 505 690 478 655 478H440V760C440 840 400 890 345 928Z"/>
+      <!-- keep the wide pen from touching parts of the letter it hasn't reached yet -->
+      <clipPath id="logo-stem-clip" clipPathUnits="userSpaceOnUse">
+        <path d="M300 300H452V872L350 944H300Z"/>
+      </clipPath>
+      <clipPath id="logo-upper-clip" clipPathUnits="userSpaceOnUse">
+        <path d="M300 300H1000V650H762L680 712V1000H300Z"/>
+      </clipPath>
+      <!-- One continuous pen route, end to end: up the stem from its tail, along
+           the top bar, round the upper bowl and out along the middle bar; a hairpin
+           back along the bar, round the lower bowl, out to the tip of the swoosh. -->
+      <mask id="logo-pen" maskUnits="userSpaceOnUse" x="300" y="200" width="760" height="800">
+        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="130">
+          <path class="logo-route" clip-path="url(#logo-stem-clip)" d="M352 912C374 884 392 836 392 760V428"/>
+          <path class="logo-route" clip-path="url(#logo-upper-clip)" d="M392 428H672C735 428 767 478 767 545C767 615 728 665 672 665H505"/>
+          <path class="logo-route" d="M505 665H700C772 670 811 722 811 790C811 862 766 907 690 907H600C500 907 420 922 352 952"/>
+        </g>
+      </mask>
+    </defs>
+    <use href="#logo-b-shape" fill="url(#logo-b)" mask="url(#logo-pen)"/>
+    <!-- a warm sheen across the finished letter, as if lit by the beacon -->
+    <use id="logo-sheen" href="#logo-b-shape" fill="#ffe2a6" opacity="0" style="mix-blend-mode: screen"/>
+    <!-- the pen tip: the beacon's light -->
+    <g id="logo-spark" opacity="0">
+      <circle r="150" fill="url(#logo-glow)"/>
+      <circle r="16" fill="#fffbea" filter="url(#logo-soft)"/>
+      <circle r="9" fill="#ffffff"/>
+    </g>
+  </svg>
+
+  <!-- the logo is already labelled "Beacon"; don't announce the name twice -->
+  <p class="scene-name" id="scene-name" aria-hidden="true">Beacon<span class="scene-name-glint">Beacon</span></p>
+
+  <p class="scene-message" id="scene-message">Together,<br> we can light the way.</p>
+
+  <div class="scene-hint" id="scene-hint" aria-hidden="true">
+    <span id="scene-hint-text">Scroll or click to light the beacon</span>
+    <span class="chev"></span>
+  </div>
+
+  <button type="button" class="scene-hit" id="scene-hit" data-mode="idle"
+          aria-label="Play the Beacon animation"></button>
+</section>
+
+<main class="page">
+  <h2>Page content continues here</h2>
+  <p>
+    Placeholder content so the scroll lock can be tested. While the beacon sequence plays,
+    wheel, touch, and keyboard scrolling are held; once the beacon is lit the page scrolls normally.
+    Click (or press Esc) during the sequence to fast-forward.
+  </p>
+  <div class="card">
+    <h2>Early access</h2>
+    <p>Stand-in for the early access card that currently follows the scene on the homepage.</p>
+  </div>
+  <div class="card">
+    <h2>More sections</h2>
+    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // =====================================================================
+  // Config — everything worth tuning lives here.
+  // =====================================================================
+  const CFG = {
+    horizon: 0.63,                       // where the distant hills meet the field
+    // Swarm sequence (seconds at 1× speed). Births, merges and the beacon are
+    // event-driven; these are the pacing knobs.
+    SEQ: {
+      swarms: 5,          // swarms born (4 on small screens)
+      firstBirth: 0.2,    // the first pair meets
+      birthGap: 0.8,      // delay between births
+      matureAge: 1.9,     // a swarm must be this old before it courts another
+      courtFrom: 2.6,     // no courtship before this
+      mergeGap: 0.4,      // minimum delay between courtships starting
+      lastCall: 6,        // after this, every loner is drawn into a swarm
+      riseStart: 3,       // the dance starts drifting toward the beacon's spot
+      riseEnd: 9,         // ...and is centred on it from here on
+      deadline: 18,       // form the beacon by now, no matter what
+      formDur: 0.9,       // the cloud stretches into the four rays
+      collapseDur: 0.45,  // the star spirals inward to a point
+      bloomDur: 0.75      // the point ignites into the beacon
+    },
+    autoStartDelay: 1.2, // seconds of idle field before the sequence starts by itself
+    lockScroll: false,   // the page scrolls freely while the sequence plays
+    skipForReturning: false, // returning visitors see the lit beacon straight away
+    perchedFraction: 0.14,
+    rekindleFraction: 0.5 // share of fireflies that come back to the field after the beacon is lit
+  };
+  const SEQ = CFG.SEQ;
+  // phase start times, filled in once the last swarm has settled
+  const TL = { form: 1e9, collapse: 1e9, bloom: 1e9, write: 1e9, done: 1e9 };
+
+  // =====================================================================
+  // Helpers
+  // =====================================================================
+  const TAU = Math.PI * 2;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const damp = (k, dt) => 1 - Math.exp(-k * dt);
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gaussR(r) { return (r() + r() + r() + r() - 2) * 1.732; } // ~N(0,1)
+
+  function bezier(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    return { x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y };
+  }
+
+  function starVertices(cx, cy, R, r, spikes, rot = -Math.PI / 2) {
+    const v = [];
+    const step = Math.PI / spikes;
+    for (let i = 0; i < spikes * 2; i++) {
+      const rr = i % 2 === 0 ? R : r;
+      v.push({ x: cx + Math.cos(rot) * rr, y: cy + Math.sin(rot) * rr });
+      rot += step;
+    }
+    return v;
+  }
+
+  function starOutline(cx, cy, R, r, count) {
+    const verts = starVertices(cx, cy, R, r, 4);
+    const lens = verts.map((a, i) => { const b = verts[(i + 1) % verts.length]; return Math.hypot(b.x - a.x, b.y - a.y); });
+    const total = lens.reduce((s, l) => s + l, 0);
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      let d = (i / count) * total, k = 0;
+      while (k < lens.length - 1 && d > lens[k]) { d -= lens[k]; k++; }
+      const a = verts[k], b = verts[(k + 1) % verts.length], t = lens[k] ? d / lens[k] : 0;
+      pts.push({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+    }
+    return pts;
+  }
+
+  function makeSprite(size, stops) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    stops.forEach(([o, col]) => gr.addColorStop(o, col));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  // Real firefly light (Photinus) is a yellow-green ~560nm; the beacon is
+  // Beacon's warm gold. Fireflies shift from one to the other as they unite.
+  const SPR = {
+    haloGreen: makeSprite(128, [[0, 'rgba(246,255,214,1)'], [0.1, 'rgba(214,255,122,0.62)'], [0.32, 'rgba(176,236,96,0.16)'], [0.62, 'rgba(150,220,80,0.04)'], [1, 'rgba(150,220,80,0)']]),
+    haloGold: makeSprite(128, [[0, 'rgba(255,248,226,1)'], [0.1, 'rgba(255,214,130,0.62)'], [0.32, 'rgba(255,184,92,0.16)'], [0.62, 'rgba(255,170,80,0.04)'], [1, 'rgba(255,170,80,0)']]),
+    core: makeSprite(32, [[0, 'rgba(255,255,248,1)'], [0.4, 'rgba(250,255,215,0.85)'], [1, 'rgba(240,255,200,0)']]),
+    pool: makeSprite(128, [[0, 'rgba(190,235,130,0.55)'], [0.45, 'rgba(150,205,105,0.14)'], [1, 'rgba(130,190,95,0)']]),
+    poolGold: makeSprite(128, [[0, 'rgba(255,215,140,0.55)'], [0.45, 'rgba(255,190,110,0.14)'], [1, 'rgba(255,170,90,0)']]),
+    starGlow: makeSprite(256, [[0, 'rgba(255,250,232,1)'], [0.06, 'rgba(255,236,190,0.75)'], [0.2, 'rgba(255,206,122,0.25)'], [0.5, 'rgba(255,190,100,0.06)'], [1, 'rgba(255,180,90,0)']])
+  };
+
+  // =====================================================================
+  // DOM
+  // =====================================================================
+  const sceneEl = document.getElementById('scene');
+  const canvas = document.getElementById('scene-canvas');
+  const ctx = canvas.getContext('2d');
+  const hitEl = document.getElementById('scene-hit');
+  const hintEl = document.getElementById('scene-hint');
+  const hintText = document.getElementById('scene-hint-text');
+  const msgEl = document.getElementById('scene-message');
+  const nameEl = document.getElementById('scene-name');
+  const logoEl = document.getElementById('scene-logo');
+  // the logo's star, in its viewBox: centre and ray length (top ray)
+  const LOGO = { vx: 345, vy: 232, vw: 675, vh: 720, sx: 882, sy: 378, ray: 146 };
+  const beaconAt = { x: 0, y: 0, r: 20 };
+  function measureLogo() {
+    const s = sceneEl.getBoundingClientRect(), r = logoEl.getBoundingClientRect();
+    const k = r.height / LOGO.vh;
+    beaconAt.x = r.left - s.left + (LOGO.sx - LOGO.vx) * k;
+    beaconAt.y = r.top - s.top + (LOGO.sy - LOGO.vy) * k;
+    beaconAt.r = LOGO.ray * k;
+    beaconAt.k = k;
+  }
+
+  // ---- writing the B -------------------------------------------------------
+  // After the beacon blooms, its light leaves the star and writes the B in one
+  // continuous pen stroke (see the route in the logo's mask). The writer keeps
+  // its own clock so the last of the light and the sheen finish smoothly even
+  // after the sequence hands the page back.
+  // seconds: the light's flight from the star, the stroke, its fade, the sheen,
+  // and the name revealed under the letter once the pen lifts
+  const WRITE = { fly: 0.5, draw: 2.3, settle: 0.4, sheenAt: 0.15, sheen: 0.9, nameAt: 0.1, name: 1.4 };
+  const writer = (() => {
+    const pieces = [...logoEl.querySelectorAll('.logo-route')];
+    const sparkEl = document.getElementById('logo-spark');
+    const sheenEl = document.getElementById('logo-sheen');
+    const lens = pieces.map((p) => p.getTotalLength());
+    const offs = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
+    const TOTAL = lens.reduce((a, b) => a + b, 0);
+    pieces.forEach((p, i) => { p.style.strokeDasharray = `${lens[i]} ${lens[i] + 1}`; });
+    const pointAt = (d) => {
+      d = clamp(d, 0, TOTAL);
+      let i = pieces.length - 1;
+      while (i > 0 && d < offs[i]) i--;
+      return pieces[i].getPointAtLength(clamp(d - offs[i], 0, lens[i]));
+    };
+    // a hand slows into corners and the hairpin and speeds up on the straights:
+    // speed from curvature, integrated into a time → distance table
+    const STEP = 3, pts = [];
+    for (let d = 0; d <= TOTAL; d += STEP) pts.push(pointAt(d));
+    const n = pts.length;
+    const sp = pts.map((_, i) => {
+      const a = pts[Math.max(0, i - 4)], b = pts[i], c = pts[Math.min(n - 1, i + 4)];
+      let q = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x);
+      q = Math.abs(q - TAU * Math.round(q / TAU));
+      const d = i * STEP;
+      const ends = (0.3 + 0.7 * smooth(0, 70, d)) * (0.3 + 0.7 * smooth(TOTAL, TOTAL - 110, d));
+      return lerp(1, 0.32, smooth(0.002, 0.03, q / (8 * STEP))) * ends;
+    });
+    for (let pass = 0; pass < 3; pass++) for (let i = 1; i < n - 1; i++) sp[i] = (sp[i - 1] + 2 * sp[i] + sp[i + 1]) / 4;
+    const tAt = [0];
+    for (let i = 1; i < n; i++) tAt.push(tAt[i - 1] + STEP / Math.max(0.05, (sp[i - 1] + sp[i]) / 2));
+    const distAt = (u) => {
+      const tt = clamp(u, 0, 1) * tAt[n - 1];
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tAt[m] <= tt) lo = m; else hi = m; }
+      return Math.min(TOTAL, (lo + (tt - tAt[lo]) / Math.max(1e-6, tAt[hi] - tAt[lo])) * STEP);
+    };
+    const flyPoint = (u) => {
+      const e = pointAt(0), S0 = { x: LOGO.sx, y: LOGO.sy };
+      const c = { x: lerp(S0.x, e.x, 0.45), y: Math.min(S0.y, e.y) - 120 };
+      const a = 1 - u;
+      return { x: a * a * S0.x + 2 * a * u * c.x + u * u * e.x, y: a * a * S0.y + 2 * a * u * c.y + u * u * e.y };
+    };
+    const reveal = (d) => pieces.forEach((p, i) => {
+      const drawn = clamp(d - offs[i], 0, lens[i]);
+      // hidden until the pen gets there (a round cap would otherwise leave a dot)
+      p.style.visibility = drawn > 0.01 ? 'visible' : 'hidden';
+      p.style.strokeDashoffset = String(lens[i] - drawn);
+    });
+    const END = WRITE.fly + WRITE.draw + Math.max(WRITE.settle + WRITE.sheenAt + WRITE.sheen, WRITE.nameAt + WRITE.name);
+    let t = -1;   // < 0: not started
+
+    function render() {
+      let d = 0, at = null, a = 0;
+      if (t >= 0) {
+        const u = (t - WRITE.fly) / WRITE.draw;
+        if (t < WRITE.fly) { const k = easeInOut(t / WRITE.fly); at = flyPoint(k); a = lerp(0.6, 1, k); }
+        else if (u < 1) { d = distAt(u); at = pointAt(d); a = 1; }
+        else {
+          d = TOTAL;
+          const since = t - WRITE.fly - WRITE.draw;
+          if (since < WRITE.settle) { at = pointAt(TOTAL); a = 1 - since / WRITE.settle; }
+        }
+      }
+      reveal(d);
+      const ks = clamp((t - WRITE.fly - WRITE.draw - WRITE.sheenAt) / WRITE.sheen, 0, 1);
+      sheenEl.style.opacity = String(t >= 0 ? 0.45 * Math.sin(Math.PI * ks) : 0);
+      const kn = t < 0 ? 0 : clamp((t - WRITE.fly - WRITE.draw - WRITE.nameAt) / WRITE.name, 0, 1);
+      nameEl.style.setProperty('--p', easeInOut(kn).toFixed(4));
+      if (at) {
+        // the light keeps a constant on-screen size whatever the logo's size
+        const sc = 0.19 / (beaconAt.k || 0.19);
+        const flicker = 0.9 + 0.1 * Math.sin(t * 31) * Math.sin(t * 17);
+        sparkEl.setAttribute('transform', `translate(${at.x} ${at.y}) scale(${sc})`);
+        sparkEl.style.opacity = String(a * flicker);
+      } else sparkEl.style.opacity = '0';
+    }
+    render();     // start hidden
+    return {
+      DUR: WRITE.fly + WRITE.draw,    // until the pen lifts at the swoosh tip
+      start() { t = 0; render(); },
+      complete() { t = END; render(); },
+      clear() { t = -1; render(); },
+      tick(dt) { if (t >= 0 && t < END) { t = Math.min(END, t + dt); render(); } },
+      get running() { return t >= 0 && t < END; }
+    };
+  })();
+  const devPhase = document.getElementById('dev-phase');
+  const devSpeed = document.getElementById('dev-speed');
+  const devLock = document.getElementById('dev-lock');
+  const devDebug = document.getElementById('dev-debug');
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  hintText.textContent = coarse ? 'Swipe or tap to light the beacon' : 'Scroll or click to light the beacon';
+
+  // =====================================================================
+  // Scene state
+  // =====================================================================
+  let W = 0, H = 0, DPR = 1, S = 1, horizonY = 0;
+  let mode = 'idle';           // idle | playing | done
+  let phase = 'idle';          // gather | swarm | ascend | form | collapse | bloom | done
+  let seqT = 0;                // sequence clock (s)
+  let clock = 0;               // ambient clock (s)
+  let fireflies = [];
+  let beaconGrowth = 0;
+  let playStartedAt = 0;
+  const pointer = { active: false, x: 0, y: 0, sx: 0, sy: 0, vx: 0, vy: 0, t: 0 };
+
+  const bg = document.createElement('canvas');
+  const bgx = bg.getContext('2d');
+  // half-resolution buffer for fog lit by the swarm and the beacon
+  const lit = document.createElement('canvas');
+  const litx = lit.getContext('2d');
+  let grassRows = [];
+
+  const beaconPos = () => ({ x: beaconAt.x, y: beaconAt.y });
+  const beaconR = () => beaconAt.r;
+  const groundY = (z) => horizonY + (H - horizonY) * (0.06 + 0.88 * z) - H * 0.035 * z;
+  const flyH = (z) => H * (0.05 + 0.3 * z);
+  const sizeScale = (z) => 0.35 + 0.9 * z;
+
+  // =====================================================================
+  // Background: a dark velvet night with no horizon line — the field simply
+  // dissolves into the dark. Prerendered once per resize.
+  // =====================================================================
+  function buildBackground() {
+    bg.width = Math.round(W * DPR);
+    bg.height = Math.round(H * DPR);
+    const g = bgx;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const r = mulberry32(20261225);
+
+    // one continuous velvet gradient, no band anywhere
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#060309');
+    sky.addColorStop(0.3, '#0c0614');
+    sky.addColorStop(0.55, '#140a20');
+    sky.addColorStop(0.75, '#10081a');
+    sky.addColorStop(1, '#040207');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+
+    // velvet sheen: broad, soft light falloff like light grazing a fabric fold
+    const sheen = (x, y, rad, rgba) => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, rgba);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, W, H);
+    };
+    sheen(W * 0.42, H * 0.52, Math.max(W, H) * 0.7, 'rgba(74,38,104,0.22)');
+    sheen(W * 0.8, H * 0.3, Math.max(W, H) * 0.45, 'rgba(58,30,86,0.12)');
+
+    // field: grass texture that fades in from nothing, so there is no edge
+    let y = horizonY - H * 0.06;
+    while (y < H + 4) {
+      const p = clamp((y - horizonY) / (H - horizonY), -0.2, 1);
+      const pp = Math.max(0, p);
+      const step = 1.2 + pp * pp * 9;
+      const hBlade = 1.2 + pp * pp * 22;
+      const spacing = 1.6 + pp * 7;
+      g.beginPath();
+      for (let x = -4 + r() * spacing; x < W + 4; x += spacing * (0.6 + r() * 0.8)) {
+        const hh = hBlade * (0.5 + r() * 0.7);
+        const lean = (r() - 0.5) * hh * 0.6;
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + lean * 0.3, y - hh * 0.6, x + lean, y - hh);
+      }
+      const light = 0.085 * smooth(-0.2, 0.45, p);
+      g.strokeStyle = `rgba(${lerp(84, 44, pp) | 0},${lerp(62, 32, pp) | 0},${lerp(112, 62, pp) | 0},${light})`;
+      g.lineWidth = 0.5 + pp * 1.1;
+      g.stroke();
+      y += step;
+    }
+
+    // fine grain: gives the velvet its nap and dithers gradient banding
+    const n = document.createElement('canvas');
+    n.width = n.height = 128;
+    const nx = n.getContext('2d');
+    const img = nx.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = (r() * 255) | 0;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = (r() * 14) | 0;
+    }
+    nx.putImageData(img, 0, 0);
+    g.fillStyle = g.createPattern(n, 'repeat');
+    g.fillRect(0, 0, W, H);
+
+    buildFog();
+  }
+
+  // =====================================================================
+  // Fog: wisps carried by a small real-time air simulation. The cursor only
+  // stirs the air — fog is pushed along, curls into eddies behind it and
+  // slowly settles. Nothing is ever cleared away.
+  // =====================================================================
+  const FOG_RGB = '98,82,130';
+  const FOG_K = 0.5; // fog renders at half resolution — it is all soft
+  const fogBack = document.createElement('canvas');
+  const fogBackX = fogBack.getContext('2d');
+  const fogFront = document.createElement('canvas');
+  const fogFrontX = fogFront.getContext('2d');
+  let puffs = [];
+
+  // Gradient noise for the wisp textures (seeded, so every visit looks the same).
+  function makeNoise(seed) {
+    const r = mulberry32(seed);
+    const perm = new Uint8Array(512), gx = new Float32Array(256), gy = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { perm[i] = i; const a = r() * TAU; gx[i] = Math.cos(a); gy[i] = Math.sin(a); }
+    for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0; [perm[i], perm[j]] = [perm[j], perm[i]]; }
+    for (let i = 0; i < 256; i++) perm[i + 256] = perm[i];
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const dot = (h, x, y) => gx[h] * x + gy[h] * y;
+    return (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const X = xi & 255, Y = yi & 255;
+      const a = perm[perm[X] + Y], b = perm[perm[X + 1] + Y], c = perm[perm[X] + Y + 1], d = perm[perm[X + 1] + Y + 1];
+      const u = fade(xf), v = fade(yf);
+      const x1 = lerp(dot(a, xf, yf), dot(b, xf - 1, yf), u);
+      const x2 = lerp(dot(c, xf, yf - 1), dot(d, xf - 1, yf - 1), u);
+      return lerp(x1, x2, v); // ~[-0.7, 0.7]
+    };
+  }
+
+  // A wisp: domain-warped fractal noise, stretched into horizontal streaks,
+  // thresholded so it breaks into tendrils and thin patches, inside a soft,
+  // irregular envelope. This is what makes the fog read as gas, not cotton.
+  function makeWisp(seed) {
+    const noise = makeNoise(seed);
+    const fbm = (x, y) => {
+      let v = 0, amp = 0.5, f = 1;
+      for (let o = 0; o < 5; o++) { v += amp * noise(x * f, y * f); f *= 2.03; amp *= 0.5; }
+      return v;
+    };
+    const w = 320, h = 140;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    const img = g.createImageData(w, h);
+    const [R, Gc, B] = FOG_RGB.split(',').map(Number);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const u = x / w, v = y / h;
+        // texture units: wider than tall, so the noise becomes streaks
+        const px = u * 1.7 + seed * 1.7, py = v * 3.1 + seed * 0.9;
+        const qx = fbm(px, py), qy = fbm(px + 5.2, py + 1.3);
+        const n = fbm(px + 1.5 * qx, py + 0.7 * qy) + 0.5;
+        // soft edge, made irregular by the warp so no two wisps share an outline
+        const ex = (u - 0.5) / 0.5, ey = (v - 0.5) / 0.5;
+        const rr = Math.hypot(ex, ey * 1.05) + qx * 0.5;
+        const env = smooth(1.0, 0.3, rr);
+        const dens = (0.18 + 0.82 * smooth(0.32, 0.84, n)) * env;
+        const i = (y * w + x) * 4;
+        img.data[i] = R; img.data[i + 1] = Gc; img.data[i + 2] = B;
+        img.data[i + 3] = Math.round(255 * 0.75 * dens);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+  const WISPS = [11, 12, 13, 14, 15, 16].map(makeWisp);
+
+  // ---- air: a coarse stable-fluids grid (advection + pressure projection),
+  // which is what turns a straight push into a pair of curling eddies
+  const AIR = { cs: 30, nx: 0, ny: 0, u: null, v: null, u0: null, v0: null, p: null, div: null, curl: null };
+  const IX = (i, j) => i + j * AIR.nx;
+
+  function buildAir() {
+    AIR.cs = clamp(Math.round(Math.min(W, H) / 26), 16, 40);
+    AIR.nx = Math.ceil(W / AIR.cs) + 2;
+    AIR.ny = Math.ceil(H / AIR.cs) + 2;
+    const n = AIR.nx * AIR.ny;
+    for (const k of ['u', 'v', 'u0', 'v0', 'p', 'div', 'curl']) AIR[k] = new Float32Array(n);
+  }
+
+  function airSample(arr, x, y) {
+    const gx = clamp(x / AIR.cs + 0.5, 0, AIR.nx - 1.001), gy = clamp(y / AIR.cs + 0.5, 0, AIR.ny - 1.001);
+    const i = gx | 0, j = gy | 0, fx = gx - i, fy = gy - j;
+    const a = arr[IX(i, j)], b = arr[IX(i + 1, j)], c = arr[IX(i, j + 1)], d = arr[IX(i + 1, j + 1)];
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  }
+
+  function airStep(dt) {
+    const { nx, ny, cs } = AIR;
+    let { u, v } = AIR;
+    // 1. anything moving through the air drags it along: the cursor, and the swarms
+    const stir = (sx0, sy0, x1, y1, vx, vy, rad, gain) => {
+      const r2 = rad * rad;
+      const seg = Math.hypot(x1 - sx0, y1 - sy0);
+      const steps = Math.max(1, Math.ceil(seg / (cs * 0.5)));
+      const k = Math.min(1, dt * 7) * gain / steps;
+      for (let s = 1; s <= steps; s++) {
+        const px = lerp(sx0, x1, s / steps), py = lerp(sy0, y1, s / steps);
+        const i0 = Math.max(1, ((px - rad) / cs + 0.5) | 0), i1 = Math.min(nx - 2, ((px + rad) / cs + 0.5) | 0);
+        const j0 = Math.max(1, ((py - rad) / cs + 0.5) | 0), j1 = Math.min(ny - 2, ((py + rad) / cs + 0.5) | 0);
+        for (let j = j0; j <= j1; j++) {
+          for (let i = i0; i <= i1; i++) {
+            const dx = (i - 0.5) * cs - px, dy = (j - 0.5) * cs - py, d2 = dx * dx + dy * dy;
+            if (d2 > r2) continue;
+            const w = Math.exp(-d2 / (r2 * 0.3)) * k;
+            u[IX(i, j)] += (vx - u[IX(i, j)]) * w;
+            v[IX(i, j)] += (vy - v[IX(i, j)]) * w;
+          }
+        }
+      }
+    };
+    if (pointer.active && Math.hypot(pointer.vx, pointer.vy) > 20) {
+      stir(pointer.sx, pointer.sy, pointer.x, pointer.y, pointer.vx, pointer.vy, 2.2 * cs, 1);
+    }
+    if (mode === 'playing') {
+      for (const m of airMovers) stir(m.x, m.y, m.x, m.y, m.vx, m.vy, Math.max(1.5 * cs, m.r), 0.35);
+    }
+    // 2. advect the air by itself (semi-Lagrangian)
+    const u0 = AIR.u0, v0 = AIR.v0;
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        const id = IX(i, j);
+        const x = (i - 0.5) * cs - u[id] * dt, y = (j - 0.5) * cs - v[id] * dt;
+        u0[id] = airSample(u, x, y);
+        v0[id] = airSample(v, x, y);
+      }
+    }
+    AIR.u = u0; AIR.v = v0; AIR.u0 = u; AIR.v0 = v;
+    u = AIR.u; v = AIR.v;
+    // 3. vorticity confinement keeps the eddies from smearing out too fast
+    const curl = AIR.curl;
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        curl[IX(i, j)] = ((v[IX(i + 1, j)] - v[IX(i - 1, j)]) - (u[IX(i, j + 1)] - u[IX(i, j - 1)])) * 0.5 / cs;
+      }
+    }
+    const eps = 0.9 * cs;
+    for (let j = 2; j < ny - 2; j++) {
+      for (let i = 2; i < nx - 2; i++) {
+        const gx = (Math.abs(curl[IX(i + 1, j)]) - Math.abs(curl[IX(i - 1, j)])) * 0.5;
+        const gy = (Math.abs(curl[IX(i, j + 1)]) - Math.abs(curl[IX(i, j - 1)])) * 0.5;
+        const m = Math.hypot(gx, gy) + 1e-6, w = curl[IX(i, j)];
+        u[IX(i, j)] += (gy / m) * w * eps * dt;
+        v[IX(i, j)] -= (gx / m) * w * eps * dt;
+      }
+    }
+    // 4. pressure projection: air can't pile up, so it swirls around instead
+    const { p, div } = AIR;
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        div[IX(i, j)] = -0.5 * (u[IX(i + 1, j)] - u[IX(i - 1, j)] + v[IX(i, j + 1)] - v[IX(i, j - 1)]);
+        p[IX(i, j)] = 0;
+      }
+    }
+    for (let it = 0; it < 14; it++) {
+      for (let j = 1; j < ny - 1; j++) {
+        for (let i = 1; i < nx - 1; i++) {
+          p[IX(i, j)] = (div[IX(i, j)] + p[IX(i - 1, j)] + p[IX(i + 1, j)] + p[IX(i, j - 1)] + p[IX(i, j + 1)]) / 4;
+        }
+      }
+    }
+    const decay = Math.exp(-0.9 * dt);
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        const id = IX(i, j);
+        u[id] = (u[id] - 0.5 * (p[IX(i + 1, j)] - p[IX(i - 1, j)])) * decay;
+        v[id] = (v[id] - 0.5 * (p[IX(i, j + 1)] - p[IX(i, j - 1)])) * decay;
+      }
+    }
+    // closed edges
+    for (let i = 0; i < nx; i++) { u[IX(i, 0)] = v[IX(i, 0)] = u[IX(i, ny - 1)] = v[IX(i, ny - 1)] = 0; }
+    for (let j = 0; j < ny; j++) { u[IX(0, j)] = v[IX(0, j)] = u[IX(nx - 1, j)] = v[IX(nx - 1, j)] = 0; }
+  }
+
+  function buildFog() {
+    const r = mulberry32(99);
+    puffs = [];
+    // broad banks give the fog its body; smaller wisps carry the detail the
+    // air currents visibly push around and twist
+    const nBank = Math.round(clamp(W / 60, 8, 32));
+    const nWisp = Math.round(clamp(W / 5.5, 70, 320));
+    const nFront = Math.round(clamp(W / 14, 30, 120));
+    const add = (kind, front) => {
+      let y, w, a, speed;
+      if (kind === 'bank') {
+        y = H * lerp(0.0, 0.85, Math.pow(r(), 0.75));
+        w = W * lerp(0.3, 0.6, r()) + 160;
+        a = lerp(0.1, 0.26, r()) * lerp(0.4, 1, smooth(0.05, 0.8, y / H));
+        speed = lerp(2, 6, r());
+      } else if (!front) {
+        y = H * lerp(0.05, 0.9, Math.pow(r(), 0.7));
+        w = lerp(70, 220, Math.pow(r(), 1.4)) * S;
+        a = lerp(0.16, 0.4, r()) * lerp(0.35, 1, smooth(0.1, 0.78, y / H));
+        speed = lerp(3, 8, r());
+      } else {
+        y = H * lerp(0.62, 0.98, r());
+        w = lerp(80, 240, Math.pow(r(), 1.3)) * S;
+        a = lerp(0.2, 0.42, r());
+        speed = lerp(8, 14, r());
+      }
+      const rot0 = (r() - 0.5) * 0.3;
+      puffs.push({
+        kind, front, x: r() * (W + w) - w / 2, y, hy: y, w, h: w * lerp(0.3, 0.45, r()), a, speed,
+        resp: kind === 'bank' ? 0.3 : lerp(0.8, 1.1, r()),
+        rot: rot0, rot0, sp: (r() * WISPS.length) | 0, sp2: (r() * WISPS.length) | 0, flip: r() < 0.5, seed: r() * TAU
+      });
+    };
+    for (let i = 0; i < nBank; i++) add('bank', false);
+    for (let i = 0; i < nWisp; i++) add('wisp', false);
+    for (let i = 0; i < nFront; i++) add('wisp', true);
+    for (const c of [fogBack, fogFront, lit]) {
+      c.width = Math.max(1, Math.round(W * FOG_K));
+      c.height = Math.max(1, Math.round(H * FOG_K));
+    }
+    buildAir();
+  }
+
+  function updateFog(t, dt) {
+    airStep(Math.min(dt, 1 / 30));
+    for (const p of puffs) {
+      const wind = p.speed * S * (0.75 + 0.25 * Math.sin(t * 0.07 + p.seed));
+      const au = airSample(AIR.u, p.x, p.y), av = airSample(AIR.v, p.x, p.y);
+      p.x += (wind + au * p.resp) * dt;
+      p.y += av * p.resp * dt;
+      // eddies twist the wisps; they straighten out again as the air calms
+      p.rot += airSample(AIR.curl, p.x, p.y) * p.resp * dt * 0.35;
+      p.rot = clamp(p.rot, p.rot0 - 0.85, p.rot0 + 0.85);
+      p.rot += (p.rot0 - p.rot) * damp(0.3, dt);
+      p.y += (p.hy - p.y) * damp(0.08, dt);
+      if (p.x - p.w / 2 > W) p.x -= W + p.w;
+      else if (p.x + p.w / 2 < 0) p.x += W + p.w;
+    }
+    pointer.sx = pointer.x; pointer.sy = pointer.y;
+    const pk = Math.exp(-6 * dt);
+    pointer.vx *= pk; pointer.vy *= pk;
+
+    renderFogLayer(fogBackX, fogBack, false, t);
+    renderFogLayer(fogFrontX, fogFront, true, t);
+  }
+
+  function renderFogLayer(x, c, front, t) {
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of puffs) {
+      if (p.front !== front) continue;
+      const cos = Math.cos(p.rot) * FOG_K, sin = Math.sin(p.rot) * FOG_K;
+      x.setTransform(cos, sin, -sin, cos, p.x * FOG_K, p.y * FOG_K);
+      const a = p.a * (0.85 + 0.15 * Math.sin(t * 0.11 + p.seed));
+      // two noise layers drift slowly against each other, so the structure
+      // inside a wisp churns and changes like real gas instead of holding shape
+      const d = Math.sin(t * 0.045 + p.seed) * p.w * 0.09;
+      const dy = Math.cos(t * 0.037 + p.seed * 1.7) * p.h * 0.06;
+      x.globalAlpha = a * 0.7;
+      x.drawImage(WISPS[p.sp], -p.w / 2 + d, -p.h / 2 + dy, p.w, p.h);
+      if (p.flip) x.scale(-1, 1);
+      x.globalAlpha = a * 0.6;
+      // (offset sign keeps the slide opposite to the first layer when mirrored)
+      x.drawImage(WISPS[p.sp2], -p.w * 0.54 + (p.flip ? d : -d), -p.h * 0.47 - dy, p.w * 1.08, p.h * 0.94);
+    }
+    x.globalAlpha = 1;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+
+  // =====================================================================
+  // Foreground grass (animated, drawn over the fireflies for depth)
+  // =====================================================================
+  function buildGrass() {
+    const r = mulberry32(777);
+    const hu = Math.min(H, W * 1.1, 1000);
+    const defs = [
+      { density: 3.0, by: [0.955, 1.0], h: [0.045, 0.1], w: [1.2, 2.6], color: '#0b0614', tip: '#2a1c42', stalks: 0 },
+      { density: 4.2, by: [0.975, 1.01], h: [0.06, 0.14], w: [1.6, 3.2], color: '#07040e', tip: '#1b1230', stalks: 0.02 },
+      { density: 6.5, by: [0.99, 1.02], h: [0.08, 0.2], w: [2.0, 4.2], color: '#040209', tip: '#150e26', stalks: 0.05 }
+    ];
+    grassRows = defs.map((d) => {
+      const blades = [];
+      const n = Math.round(W / d.density);
+      for (let i = 0; i < n; i++) {
+        const stalk = r() < d.stalks;
+        blades.push({
+          x: r() * (W + 40) - 20,
+          y: H * lerp(d.by[0], d.by[1], r()),
+          h: hu * lerp(d.h[0], d.h[1], Math.pow(r(), 1.4)) * (stalk ? 1.35 : 1),
+          w: stalk ? 1.1 : lerp(d.w[0], d.w[1], r()),
+          lean: (r() - 0.5) * 0.5,
+          flex: 0.14 + r() * 0.22,
+          p: r() * TAU,
+          stalk,
+          push: 0, tx: 0, ty: 0
+        });
+      }
+      // blades are near-black at the base and catch faint skylight at the tips
+      const tallest = blades.reduce((m, b) => Math.max(m, b.h), 0);
+      const fill = ctx.createLinearGradient(0, H - tallest, 0, H);
+      fill.addColorStop(0, d.tip);
+      fill.addColorStop(0.55, d.color);
+      fill.addColorStop(1, '#020104');
+      return { ...d, blades, fill };
+    });
+  }
+
+  function drawGrass(t, dt) {
+    const gust = 0.55 + 0.45 * Math.sin(t * 0.21) * Math.sin(t * 0.57 + 1.0);
+    const pr = 85 * S;
+    for (const row of grassRows) {
+      ctx.beginPath();
+      for (const b of row.blades) {
+        const wave = Math.sin(t * 1.2 - b.x * 0.0042 + b.p * 0.3) * 0.7 + Math.sin(t * 2.6 + b.x * 0.013 + b.p) * 0.22;
+        // grass parts around the cursor
+        let target = 0;
+        if (pointer.active && pointer.y > b.y - b.h - 30) {
+          const dx = b.x - pointer.x;
+          if (Math.abs(dx) < pr) target = Math.sign(dx || 1) * Math.pow(1 - Math.abs(dx) / pr, 2) * 28 * S;
+        }
+        b.push += (target - b.push) * damp(7, dt);
+        const sway = (wave * gust + b.lean) * b.h * b.flex + b.push;
+        const tipX = b.x + sway;
+        const tipY = b.y - b.h * (1 - 0.15 * Math.min(1, Math.abs(sway) / b.h));
+        const cx = b.x + sway * 0.3, cy = b.y - b.h * 0.58;
+        b.tx = tipX; b.ty = tipY;
+        ctx.moveTo(b.x - b.w / 2, b.y);
+        ctx.quadraticCurveTo(cx - b.w * 0.25, cy, tipX, tipY);
+        ctx.quadraticCurveTo(cx + b.w * 0.25, cy, b.x + b.w / 2, b.y);
+      }
+      ctx.fillStyle = row.fill;
+      ctx.fill();
+      // seed heads on the occasional tall stalk
+      let any = false;
+      ctx.beginPath();
+      for (const b of row.blades) {
+        if (!b.stalk) continue;
+        any = true;
+        const ang = Math.atan2(b.ty - (b.y - b.h * 0.58), b.tx - b.x);
+        ctx.moveTo(b.tx, b.ty);
+        ctx.ellipse(b.tx, b.ty, 7 * S, 2.4 * S, ang, 0, TAU);
+      }
+      if (any) ctx.fill();
+    }
+  }
+
+  // =====================================================================
+  // Fireflies
+  // =====================================================================
+  function computeCount() {
+    return clamp(Math.round((W * H) / 7200), 60, 230);
+  }
+
+  function newFirefly() {
+    const f = {
+      x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 0,
+      z: 0, size: rand(0.85, 1.2),
+      heading: rand(0, TAU), speed: rand(12, 32),
+      n1f: rand(0.25, 0.7), n1p: rand(0, TAU), n2f: rand(0.9, 1.9), n2p: rand(0, TAU),
+      hovF: rand(0.25, 0.6), hovP: rand(0, TAU), bobF: rand(1.2, 2.4),
+      // flash pattern (each firefly has its own rhythm, like a real field)
+      basePeriod: rand(2.6, 6.2), period: 0, phase: rand(0, 1), flashT: 99,
+      rise: rand(0.07, 0.12), decay: rand(0.14, 0.26), dbl: Math.random() < 0.18, gap: rand(0.42, 0.6), peak: 1,
+      perched: false, respondIn: 0,
+      // sequence
+      cluster: -1, rc: -1, joinAt: 0, joined: false,
+      p: [0, 0, 1], k: [0, 1, 0], w: rand(0.5, 1.15), rho: 1,
+      delay: 0, tx: 0, ty: 0,
+      persp: 1, ds: 1, bright: 0, hue: 0, vis: 1, visDelay: 0
+    };
+    f.period = f.basePeriod;
+    return f;
+  }
+
+  function placeIdle(f, allowPerch = true) {
+    f.z = Math.pow(Math.random(), 0.85) * 0.9 + 0.1;
+    f.x = rand(-10, W + 10);
+    const gy = groundY(f.z);
+    f.y = gy - Math.random() * flyH(f.z);
+    f.vx = f.vy = f.fx = f.fy = 0;
+    f.perched = allowPerch && f.z > 0.55 && Math.random() < CFG.perchedFraction / 0.5;
+    if (f.perched) {
+      f.y = gy + rand(4, 14) * S;
+      f.peak = 0.7; f.rise = 0.14; f.decay = 0.38; f.dbl = false;
+    } else {
+      f.peak = 1;
+    }
+    f.joined = false; f.cluster = -1; f.rc = -1;
+    f.persp = 1; f.ds = sizeScale(f.z); f.hue = 0;
+    f.phase = Math.random(); f.flashT = 99; f.period = f.basePeriod;
+  }
+
+  function buildFireflies() {
+    const n = computeCount();
+    fireflies = [];
+    for (let i = 0; i < n; i++) {
+      const f = newFirefly();
+      placeIdle(f);
+      fireflies.push(f);
+    }
+  }
+
+  // ---- flash model -------------------------------------------------------
+  function pulse(t, rise, decay) {
+    if (t < 0) return 0;
+    if (t < rise) { const u = t / rise; return u * u * (3 - 2 * u); }
+    const v = (t - rise) / decay;
+    return v > 4 ? 0 : Math.exp(-v * v);
+  }
+  function envelope(f) {
+    let e = pulse(f.flashT, f.rise, f.decay);
+    if (f.dbl) e = Math.max(e, 0.85 * pulse(f.flashT - f.gap, f.rise, f.decay));
+    return e * f.peak;
+  }
+  function trigger(f) { f.flashT = 0; }
+
+  // A flying male's flash can draw a delayed answer from a perched female nearby.
+  function onFlash(f) {
+    const rr = 170 * S;
+    for (const o of fireflies) {
+      if (!o.perched || o.respondIn > 0 || o.vis < 0.5) continue;
+      if (Math.abs(o.x - f.x) < rr && Math.abs(o.y - f.y) < rr && Math.random() < 0.3) o.respondIn = rand(0.6, 1.4);
+    }
+  }
+
+  function freeFlash(f, dt) {
+    f.flashT += dt;
+    if (f.perched) {
+      if (f.respondIn > 0) { f.respondIn -= dt; if (f.respondIn <= 0) { f.respondIn = 0; trigger(f); } }
+      else if (Math.random() < dt * 0.04) trigger(f);
+      return;
+    }
+    f.phase += dt / f.period;
+    if (f.phase >= 1) {
+      f.phase -= 1;
+      f.period = f.basePeriod * rand(0.85, 1.18);
+      trigger(f);
+      onFlash(f);
+    }
+  }
+
+  // Kuramoto-style coupling: each firefly nudges its rhythm toward its group's
+  // mean phase, which is how real synchronous fireflies lock together.
+  function syncFlash(f, psi, K, period, offset, dt) {
+    f.flashT += dt;
+    let d = psi + offset - f.phase;
+    d -= Math.round(d);
+    f.phase += dt * (1 / f.period + (K * Math.sin(TAU * d)) / TAU);
+    f.period = lerp(f.period, period, damp(1.4, dt));
+    if (f.phase >= 1) { f.phase -= 1; trigger(f); }
+    else if (f.phase < 0) f.phase += 1;
+  }
+
+  // ---- motion ------------------------------------------------------------
+  function steerVel(o, tvx, tvy, acc, dt) {
+    let ax = tvx - o.vx, ay = tvy - o.vy;
+    const m = Math.hypot(ax, ay), lim = acc * dt;
+    if (m > lim) { ax *= lim / m; ay *= lim / m; }
+    o.vx += ax; o.vy += ay;
+  }
+  // Exact critically-damped spring step: stable for any dt, never overshoots,
+  // and keeps the incoming velocity so approaches curve naturally.
+  function spring(o, tx, ty, w, dt) {
+    const ex = o.x - tx, ey = o.y - ty, k = Math.exp(-w * dt);
+    const jx = o.vx + w * ex, jy = o.vy + w * ey;
+    o.x = tx + (ex + jx * dt) * k; o.y = ty + (ey + jy * dt) * k;
+    o.vx = (o.vx - w * jx * dt) * k; o.vy = (o.vy - w * jy * dt) * k;
+  }
+  // Idle flight: slow meandering with hover pauses, a gentle bob, and the
+  // "J-stroke" — a dip just before the flash, then a climb while lit.
+  function wander(f, t, dt) {
+    const zS = 0.3 + 0.9 * f.z;
+    const turn = Math.sin(t * f.n1f + f.n1p) + 0.6 * Math.sin(t * f.n2f + f.n2p);
+    f.heading += turn * 1.1 * dt;
+    if (Math.random() < dt * 0.22) f.heading += rand(-1.3, 1.3);
+    const hov = 0.5 + 0.5 * Math.sin(t * f.hovF + f.hovP);
+    const spd = f.speed * S * zS * (0.1 + 0.9 * hov * hov);
+    const tvx = Math.cos(f.heading) * spd;
+    let tvy = Math.sin(f.heading) * spd * 0.5 + Math.sin(t * f.bobF + f.n2p) * 5 * S * zS;
+    const gy = groundY(f.z), top = gy - flyH(f.z);
+    if (f.y < top) tvy += (top - f.y) * 1.2;
+    else if (f.y > gy) tvy -= (f.y - gy) * 1.2;
+    if (f.phase > 0.9 && f.flashT > 1) tvy += 24 * S * zS;
+    if (f.flashT < 0.6) tvy -= 34 * S * zS * Math.sin((Math.PI * f.flashT) / 0.6);
+    steerVel(f, tvx, tvy, 85 * S * zS, dt);
+  }
+
+  const FLEE_ACCEL = 2400, FLEE_MAX = 300, FLEE_DECAY = 6.5, FLEE_CURL = 0.45;
+  const fleeRadius = () => Math.max(110, Math.min(W, H) * 0.3);
+
+  function flee(f, strength, dt) {
+    if (pointer.active && strength > 0) {
+      const dx = f.x - pointer.x, dy = f.y - pointer.y, d = Math.hypot(dx, dy), R = fleeRadius();
+      if (d < R) {
+        const fall = 1 - d / R;
+        const push = fall * fall * FLEE_ACCEL * S * strength * dt;
+        const inv = d > 0.001 ? 1 / d : 0;
+        const ux = inv ? dx * inv : Math.cos(f.heading), uy = inv ? dy * inv : Math.sin(f.heading);
+        const curl = FLEE_CURL * (f.n1p / Math.PI - 1);
+        f.fx += (ux - uy * curl) * push;
+        f.fy += (uy + ux * curl) * push;
+        if (f.perched && fall > 0.35) { f.perched = false; f.peak = 1; f.vy = -30 * S; trigger(f); }
+        // a startled firefly flashes
+        if (mode !== 'playing' && fall > 0.45 && f.flashT > 1.2 && Math.random() < dt * 4) trigger(f);
+      }
+    }
+    if (f.fx || f.fy) {
+      const sp = Math.hypot(f.fx, f.fy), mx = FLEE_MAX * S;
+      if (sp > mx) { f.fx *= mx / sp; f.fy *= mx / sp; }
+      const k = Math.exp(-FLEE_DECAY * dt);
+      f.fx *= k; f.fy *= k;
+      if (Math.abs(f.fx) < 0.5 && Math.abs(f.fy) < 0.5) f.fx = f.fy = 0;
+    }
+  }
+
+  function integrate(f, dt) {
+    f.x += (f.vx + f.fx) * dt;
+    f.y += (f.vy + f.fy) * dt;
+  }
+
+  function wrapX(f) {
+    if (f.x < -30) f.x = W + 30;
+    else if (f.x > W + 30) f.x = -30;
+  }
+
+  function idleStep(f, t, dt) {
+    freeFlash(f, dt);
+    if (!f.perched) wander(f, t, dt);
+    flee(f, 1, dt);
+    if (!f.perched) integrate(f, dt);
+    else { f.x += f.fx * dt; f.y += f.fy * dt; }
+    wrapX(f);
+    f.ds += (sizeScale(f.z) - f.ds) * damp(3, dt);
+    f.hue += (0 - f.hue) * damp(1, dt);
+    f.bright = envelope(f) * f.vis;
+  }
+
+  // =====================================================================
+  // Sequence. Swarms are born one at a time: two fireflies meet and whirl
+  // around each other, then wander the field drawing more fireflies in.
+  // Mature swarms court in pairs — circling each other on a tightening,
+  // quickening orbit — and merge, again and again, until one is left.
+  // The whole dance slowly drifts up toward where the beacon will be, so
+  // the last merge happens right there and the beacon forms in place.
+  // Timing is event-driven: the beacon forms once the last swarm settles.
+  // =====================================================================
+  const ORDER = ['gather', 'form', 'collapse', 'bloom', 'write', 'done'];
+  function phaseAt(t) {
+    for (let i = ORDER.length - 1; i > 0; i--) if (t >= TL[ORDER[i]]) return ORDER[i];
+    return 'gather';
+  }
+  const before = (p) => ORDER.indexOf(phase) < ORDER.indexOf(p);
+
+  let G = [];          // swarms
+  const seqLog = [];   // debug: births, courtships, merges
+  let courts = [];     // pairs of swarms circling each other before merging
+  let births = [];     // scheduled birth times
+  let birthsDone = false, finalAt = 0, lastCourt = -1e9, lastJoin = 0, swarmCap = 1e9;
+  // From formation on, the cloud lives in its own frame (C), projected with a
+  // perspective factor so the final collapse shrinks spacing and size together.
+  const C = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0 };
+  let persp = 1;
+  const rootG = (i) => { while (G[i].absorbed) i = G[i].parent; return i; };
+  const groupR = (n) => (8 + 6.5 * Math.sqrt(Math.max(1, n))) * S;
+  const aliveIdx = () => { const a = []; G.forEach((g, i) => { if (!g.absorbed) a.push(i); }); return a; };
+  // swarms higher up are farther away: smaller and tighter
+  const heightScale = (y) => lerp(0.92, 0.5, smooth(horizonY, beaconPos().y + H * 0.04, y));
+  const riseAt = () => smooth(SEQ.riseStart, SEQ.riseEnd, seqT);
+  // the centre of the dance: mid-field at first, the beacon's spot at the end
+  function homePoint(rise) {
+    const B = beaconPos();
+    return { x: lerp(W * 0.5, B.x, rise), y: lerp(horizonY + H * 0.03, B.y, rise) };
+  }
+  function resetTL() { TL.form = TL.collapse = TL.bloom = TL.write = TL.done = 1e9; }
+  function scheduleForm(t0) {
+    TL.form = t0; TL.collapse = t0 + SEQ.formDur;
+    TL.bloom = TL.collapse + SEQ.collapseDur; TL.write = TL.bloom + SEQ.bloomDur * 0.7;
+    TL.done = TL.write + writer.DUR;
+  }
+
+  function setupSequence() {
+    const N = fireflies.length;
+    const K = N < 90 ? SEQ.swarms - 1 : SEQ.swarms;
+    G = []; courts = []; births = [];
+    birthsDone = false; finalAt = 0; lastCourt = -1e9; lastJoin = 0;
+    swarmCap = Math.ceil((N / K) * 1.3);
+    for (let k = 0; k < K; k++) births.push(SEQ.firstBirth + k * SEQ.birthGap + (k ? rand(-0.25, 0.25) : 0));
+    resetTL(); persp = 1;
+    for (const f of fireflies) {
+      f.joined = false; f.eng = 0; f.g = -1; f.joinT = 0;
+      f.q1 = rand(1.2, 2.6); f.q2 = rand(2.8, 5.2); f.q3 = rand(1.2, 2.6); f.q4 = rand(2.8, 5.2);
+      f.lx = f.ly = f.lvx = f.lvy = 0;
+    }
+  }
+
+  function noiseX(f, t) { return Math.sin(t * f.q1 + f.n1p) + 0.6 * Math.sin(t * f.q2 + f.n2p * 1.3); }
+  function noiseY(f, t) { return Math.cos(t * f.q3 + f.n2p) + 0.6 * Math.cos(t * f.q4 + f.n1p * 0.7); }
+
+  function join(f, gi, rho) {
+    f.joined = true; f.g = gi; f.joinT = seqT; lastJoin = seqT;
+    f.rho = rho ?? Math.sqrt(rand(0.04, 1));
+    G[gi].n++;
+    if (f.perched) { f.perched = false; f.peak = 1; f.rise = 0.09; f.decay = 0.2; f.dbl = false; f.vy = -26 * S; }
+  }
+
+  // two fireflies find each other, far from the swarms that already exist
+  function birthSwarm() {
+    const free = fireflies.filter((f) => !f.joined && !f.perched && f.x > W * 0.1 && f.x < W * 0.9 && f.z > 0.3);
+    if (free.length < 2) return;
+    let seed = free[0], best = -1;
+    for (const f of free) {
+      let d = W;
+      for (const g of G) if (!g.absorbed) d = Math.min(d, Math.hypot(f.x - g.x, (f.y - g.y) * 1.4));
+      const s = Math.min(d, W * 0.45) + Math.random() * W * 0.12;
+      if (s > best) { best = s; seed = f; }
+    }
+    let mate = null, md = Infinity;
+    for (const f of free) {
+      if (f === seed) continue;
+      const d = Math.hypot(f.x - seed.x, (f.y - seed.y) * 1.4);
+      if (d < md) { md = d; mate = f; }
+    }
+    const x = (seed.x + mate.x) / 2, y = (seed.y + mate.y) / 2;
+    seqLog.push(`${seqT.toFixed(1)} birth ${G.length}`);
+    G.push({
+      x, y, vx: (seed.vx + mate.vx) / 2, vy: (seed.vy + mate.vy) / 2,
+      heading: rand(0, TAU), seed: rand(0, TAU), spin: Math.random() < 0.5 ? -1 : 1,
+      born: seqT, settleAt: seqT, nextRecruit: seqT + rand(0.5, 0.8),
+      n: 0, absorbed: false, parent: -1, court: null,
+      cnt: 0, cc: 0, ss: 0, sx: 0, sy: 0, sw: 0, bsum: 0, hsum: 0, psi: 0, lx: x, ly: y
+    });
+    const gi = G.length - 1;
+    join(seed, gi, 1); join(mate, gi, 1);
+    // one flashes, the other answers
+    trigger(seed); mate.flashT = -0.35;
+  }
+
+  // a swarm draws in the nearest loner it can see; bigger, older swarms are
+  // brighter and reach farther, and after the last call everyone is drawn in
+  function recruit(g, gi) {
+    if (seqT < g.nextRecruit) return;
+    const late = seqT > SEQ.lastCall;
+    if (!late && g.n >= swarmCap) { g.nextRecruit = seqT + 0.5; return; }
+    const age = seqT - g.born;
+    const R = late ? Infinity : (80 + 50 * age + 9 * g.n) * S;
+    let best = null, bd = R;
+    for (const f of fireflies) {
+      if (f.joined) continue;
+      const d = Math.hypot(f.x - g.x, (f.y - g.y) * 1.3);
+      if (d < bd) { bd = d; best = f; }
+    }
+    g.nextRecruit = seqT + lerp(0.38, 0.09, smooth(2, 30, g.n)) * rand(0.6, 1.4) * (late ? 0.5 : 1);
+    if (best) { join(best, gi); if (Math.random() < 0.5) best.flashT = -rand(0.1, 0.4); }
+  }
+
+  function freeSwarmStep(g, gi, alive, t, dt, rise, P, single) {
+    const B = beaconPos(), sc = heightScale(g.y);
+    g.heading += (Math.sin(t * 0.45 + g.seed) + 0.6 * Math.sin(t * 1.07 + g.seed * 2.3)) * 0.8 * dt;
+    const spd = lerp(85, 45, smooth(2, 45, g.n)) * S * sc * (single ? 0.35 : 1 - 0.55 * rise);
+    let dvx = Math.cos(g.heading) * spd, dvy = Math.sin(g.heading) * spd * 0.6;
+    const kp = single ? 1.3 : lerp(0.05, 0.6, rise);
+    dvx += (P.x - g.x) * kp; dvy += (P.y - g.y) * kp;
+    const top = lerp(horizonY - H * 0.16, B.y - H * 0.06, rise), bot = lerp(H * 0.82, B.y + H * 0.32, rise);
+    if (g.x < W * 0.1) dvx += (W * 0.1 - g.x) * 1.5;
+    if (g.x > W * 0.9) dvx -= (g.x - W * 0.9) * 1.5;
+    if (g.y < top) dvy += (top - g.y) * 1.5;
+    if (g.y > bot) dvy -= (g.y - bot) * 1.5;
+    // keep some room from swarms they aren't courting
+    for (const oi of alive) {
+      if (oi === gi) continue;
+      const o = G[oi], dx = g.x - o.x, dy = g.y - o.y, d = Math.hypot(dx, dy);
+      const rr = (groupR(g.n) + groupR(o.n)) * sc * 1.3;
+      if (d < rr && d > 0.1) { dvx += (dx / d) * (rr - d) * 2; dvy += (dy / d) * (rr - d) * 2; }
+    }
+    steerVel(g, dvx, dvy, 180 * S, dt);
+    g.x += g.vx * dt; g.y += g.vy * dt;
+    // the heading follows actual travel, so wandering never fights the drift
+    let dh = Math.atan2(g.vy, g.vx) - g.heading;
+    dh -= TAU * Math.round(dh / TAU);
+    g.heading += dh * damp(0.8, dt);
+  }
+
+  function pickCourt(alive) {
+    if (seqT < SEQ.courtFrom || seqT - lastCourt < SEQ.mergeGap) return;
+    if (courts.length >= (alive.length >= 4 ? 2 : 1)) return;
+    if (alive.length === 2 && !birthsDone) return;
+    const free = alive.filter((i) => { const g = G[i]; return !g.court && seqT - g.born > SEQ.matureAge && seqT > g.settleAt && g.n >= 3; });
+    if (free.length < 2) return;
+    const N = fireflies.length;
+    let a = -1, b = -1, bd = Infinity;
+    for (let i = 0; i < free.length; i++) {
+      for (let j = i + 1; j < free.length; j++) {
+        const A = G[free[i]], Bq = G[free[j]];
+        const d = Math.hypot(A.x - Bq.x, (A.y - Bq.y) * 1.3) * (1 + (A.n + Bq.n) / N);
+        if (d < bd) { bd = d; a = free[i]; b = free[j]; }
+      }
+    }
+    const c = { a, b, stage: 'approach', t0: seqT, u: 0, s0: 0, th: 0, T: 1, om0: 1, dir: G[a].spin, x: 0, y: 0, vx: 0, vy: 0 };
+    G[a].court = G[b].court = c;
+    courts.push(c); lastCourt = seqT;
+    seqLog.push(`${seqT.toFixed(1)} court ${a}(${G[a].n})+${b}(${G[b].n}) d=${Math.hypot(G[a].x - G[b].x, G[a].y - G[b].y).toFixed(0)}`);
+  }
+
+  // a courting pair: first they seek each other out, then circle their common
+  // centre on an orbit that tightens and speeds up until they fall together
+  function courtStep(c, alive, dt, rise, P) {
+    const A = G[c.a], Bq = G[c.b], nA = A.n, nB = Bq.n, n = nA + nB;
+    const sc = heightScale((A.y + Bq.y) / 2);
+    const last = birthsDone && alive.length === 2;
+    if (c.stage === 'approach') {
+      const dx = Bq.x - A.x, dy = Bq.y - A.y, d = Math.hypot(dx, dy) || 0.001;
+      const s0 = (groupR(nA) + groupR(nB)) * sc * 0.8 + 24 * S;
+      if (d > s0 * 1.1 && seqT - c.t0 < 2.2) {
+        const sp = Math.min(200 * S, d * 1.6);
+        // the lighter swarm does most of the travelling; both drift with the dance
+        const kp = last ? 0.8 : lerp(0.05, 0.6, rise);
+        steerVel(A, (dx / d) * sp * (2 * nB / n) + (P.x - A.x) * kp, (dy / d) * sp * (2 * nB / n) + (P.y - A.y) * kp, 160 * S, dt);
+        steerVel(Bq, (-dx / d) * sp * (2 * nA / n) + (P.x - Bq.x) * kp, (-dy / d) * sp * (2 * nA / n) + (P.y - Bq.y) * kp, 160 * S, dt);
+        A.x += A.vx * dt; A.y += A.vy * dt; Bq.x += Bq.vx * dt; Bq.y += Bq.vy * dt;
+        return;
+      }
+      c.stage = 'whirl'; seqLog.push(`${seqT.toFixed(1)} whirl ${c.a}+${c.b} after ${(seqT - c.t0).toFixed(1)}s`); c.t0 = seqT;
+      c.s0 = Math.min(d, s0 * 1.6);
+      c.th = Math.atan2(dy / 0.6, dx);
+      c.x = (A.x * nA + Bq.x * nB) / n; c.y = (A.y * nA + Bq.y * nB) / n;
+      c.vx = (A.vx * nA + Bq.vx * nB) / n; c.vy = (A.vy * nA + Bq.vy * nB) / n;
+      c.T = lerp(1.5, 2.1, smooth(6, 120, n));
+      c.om0 = lerp(2.2, 1.4, smooth(6, 120, n));
+      A.spin = Bq.spin = c.dir;
+    }
+    c.u = clamp((seqT - c.t0) / c.T, 0, 1);
+    const u = c.u;
+    c.th += c.om0 * (1 + 2.6 * u * u) * c.dir * dt;
+    const s = c.s0 * Math.pow(1 - u, 0.8);
+    const kp = last ? 1.1 : lerp(0.05, 0.6, rise);
+    steerVel(c, (P.x - c.x) * kp, (P.y - c.y) * kp, 130 * S, dt);
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    const ex = Math.cos(c.th), ey = Math.sin(c.th) * 0.6;
+    spring(A, c.x - ex * s * nB / n, c.y - ey * s * nB / n, 5, dt);
+    spring(Bq, c.x + ex * s * nA / n, c.y + ey * s * nA / n, 5, dt);
+    if (u < 1) return;
+    // merge: the bigger swarm takes the smaller one in
+    const keepI = nA >= nB ? c.a : c.b, goneI = keepI === c.a ? c.b : c.a;
+    const keep = G[keepI], gone = G[goneI];
+    gone.absorbed = true; gone.parent = keepI; gone.court = null;
+    keep.n += gone.n; keep.court = null; keep.settleAt = seqT + 0.45;
+    keep.vx = c.vx; keep.vy = c.vy;
+    keep.heading = Math.atan2(keep.vy, keep.vx) || keep.heading;
+    for (const f of fireflies) if (f.g === goneI) f.g = keepI;
+    courts.splice(courts.indexOf(c), 1);
+    seqLog.push(`${seqT.toFixed(1)} merged ${goneI} into ${keepI} (${keep.n})`);
+  }
+
+  function updateSwarms(t, dt) {
+    while (births.length && seqT >= births[0]) { births.shift(); birthSwarm(); }
+    if (!births.length) birthsDone = true;
+    const rise = riseAt(), P = homePoint(rise);
+    const alive = aliveIdx();
+    const single = birthsDone && alive.length === 1;
+    if (single && !courts.length && !finalAt) finalAt = seqT;
+    for (const gi of alive) {
+      recruit(G[gi], gi);
+      if (!G[gi].court) freeSwarmStep(G[gi], gi, alive, t, dt, rise, single ? beaconPos() : P, single);
+    }
+    pickCourt(alive);
+    for (const c of courts.slice()) courtStep(c, alive, dt, rise, P);
+  }
+
+  function groupStats() {
+    for (const g of G) { g.cnt = 0; g.cc = 0; g.ss = 0; g.sx = 0; g.sy = 0; g.sw = 0; g.bsum = 0; g.hsum = 0; }
+    for (const f of fireflies) {
+      if (!f.joined || f.g < 0) continue;
+      const g = G[rootG(f.g)];
+      g.cnt++; g.cc += Math.cos(TAU * f.phase); g.ss += Math.sin(TAU * f.phase);
+      const w = 0.3 + f.bright;
+      g.sx += f.x * w; g.sy += f.y * w; g.sw += w; g.bsum += f.bright; g.hsum += f.hue;
+    }
+    for (const g of G) {
+      g.psi = Math.atan2(g.ss, g.cc) / TAU;
+      if (g.cnt) { g.lx = g.sx / g.sw; g.ly = g.sy / g.sw; }
+    }
+  }
+
+  function separation(rs) {
+    const n = fireflies.length, rs2 = rs * rs;
+    for (const f of fireflies) { f.sx = 0; f.sy = 0; }
+    for (let i = 0; i < n; i++) {
+      const a = fireflies[i];
+      if (!a.joined) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = fireflies[j];
+        if (!b.joined) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 < rs2 && d2 > 1e-4) {
+          const d = Math.sqrt(d2), k = (1 - d / rs) / d;
+          a.sx -= dx * k; a.sy -= dy * k; b.sx += dx * k; b.sy += dy * k;
+        }
+      }
+    }
+  }
+
+  // A member orbits its swarm's centre: a soft spring holds its own radius,
+  // and it is carried around in the swarm's spin while matching its travel.
+  // The orbit is a flattened circle — a horizontal ring seen from the side.
+  const FLAT = 0.65;
+  function memberStep(f, t, dt, excite) {
+    const gi = rootG(f.g), g = G[gi];
+    f.g = gi;
+    f.eng = smooth(f.joinT, f.joinT + 1.0, seqT);
+    const sc = heightScale(g.y), n = g.n;
+    const r0 = groupR(n) * sc;
+    const dx = f.x - g.x, dy = (f.y - g.y) / FLAT, r = Math.hypot(dx, dy) || 0.001;
+    // flash in step with its own swarm; a ripple runs outward from the centre
+    const offset = -clamp(r / r0, 0, 1.2) * 0.12;
+    if (f.eng < 0.25 || g.cnt < 2) freeFlash(f, dt);
+    else syncFlash(f, g.psi, lerp(1.6, 4.4, Math.max(excite, smooth(2, 40, n))) * f.eng, lerp(1.9, 1.05, excite), offset, dt);
+
+    const R0 = Math.max(6 * S, f.rho * r0);
+    const ux = dx / r, uy = dy / r;
+    const om = lerp(3.4, 0.8, smooth(2, 50, n));
+    const near = 1 - smooth(R0 * 1.3, R0 * 3, r);
+    const tv = om * R0 * near * g.spin;
+    let ar = clamp(-(r - R0) * 5, -520 * S, 520 * S) * lerp(0.35, 1, f.eng);
+    // target velocity: the swarm's own, plus being carried around the ring
+    const tvx = g.vx - uy * tv, tvy = g.vy + ux * tv * FLAT;
+    const km = lerp(0.7, 2.6, f.eng);
+    let ax = ar * ux + (tvx - f.vx) * km;
+    let ay = ar * uy * FLAT + (tvy - f.vy) * km;
+    ax += f.sx * 260 * S; ay += f.sy * 260 * S;
+    const na = lerp(25, 45, f.eng) * S * sc;
+    ax += noiseX(f, t) * na; ay += noiseY(f, t) * na * 0.8;
+    const floor = H * 0.88, ceil = H * 0.015;
+    if (f.y > floor) ay -= (f.y - floor) * 10;
+    if (f.y < ceil) ay += (ceil - f.y) * 6;
+    f.vx += ax * dt; f.vy += ay * dt;
+    const sp = Math.hypot(f.vx, f.vy), vmax = 420 * S;
+    if (sp > vmax) { f.vx *= vmax / sp; f.vy *= vmax / sp; }
+    flee(f, 0.6, dt);
+    f.x += (f.vx + f.fx) * dt;
+    f.y += (f.vy + f.fy) * dt;
+    f.persp = sc / 0.92;
+  }
+
+  // damped spring in the swarm's own frame, with a little hovering noise
+  function localStep(f, t, dt, tx, ty, k, zeta, noise, inertia, swirl) {
+    const c = 2 * Math.sqrt(k) * zeta;
+    let ax = k * (tx - f.lx) - c * f.lvx - C.ax * inertia + noiseX(f, t) * noise;
+    let ay = k * (ty - f.ly) - c * f.lvy - C.ay * inertia + noiseY(f, t) * noise;
+    if (swirl) { ax -= f.ly * swirl; ay += f.lx * swirl; }
+    f.lvx += ax * dt; f.lvy += ay * dt;
+    f.lx += f.lvx * dt; f.ly += f.lvy * dt;
+    f.x = C.x + f.lx * persp;
+    f.y = C.y + f.ly * persp;
+  }
+
+  function enterPhase(p) {
+    if (p === 'form') {
+      if (!finalAt) finalAt = seqT - 1.5;
+      courts = [];
+      const N = fireflies.length;
+      let sx = 0, sy = 0, vx = 0, vy = 0;
+      for (const f of fireflies) {
+        if (!f.joined) { f.joined = true; f.eng = 1; }
+        sx += f.x; sy += f.y; vx += f.vx; vy += f.vy;
+      }
+      C.x = sx / N; C.y = sy / N; C.vx = vx / N; C.vy = vy / N; C.ax = C.ay = 0;
+      persp = 1;
+      for (const f of fireflies) {
+        f.lx = f.x - C.x; f.ly = f.y - C.y;
+        f.lvx = f.vx - C.vx; f.lvy = f.vy - C.vy;
+        f.dsF = f.ds;
+      }
+      // the cloud stretches into four rays: each firefly takes the ray its
+      // side of the cloud faces, and outer ones head for the tips
+      const Rl = clamp(Math.min(W, H) * 0.075, 38, 72);
+      const rIn = Rl * 0.34;
+      const fs = fireflies.slice().sort((a, b) => Math.hypot(a.lx, a.ly) - Math.hypot(b.lx, b.ly));
+      const nCore = Math.round(fs.length * 0.12);
+      fs.slice(0, nCore).forEach((f) => {
+        const a = rand(0, TAU), d = Math.sqrt(Math.random()) * rIn * 0.6;
+        f.tlx = Math.cos(a) * d; f.tly = Math.sin(a) * d;
+      });
+      const rest = fs.slice(nCore);
+      const ang = (f) => (((Math.atan2(f.ly, f.lx) + (3 * Math.PI) / 4) % TAU) + TAU) % TAU;
+      rest.sort((a, b) => ang(a) - ang(b));
+      const a0 = rIn * 0.5, wBase = rIn * 0.707;
+      for (let k = 0; k < 4; k++) {
+        const arm = rest.slice(Math.round((k * rest.length) / 4), Math.round(((k + 1) * rest.length) / 4));
+        const dirA = -Math.PI / 2 + (k * Math.PI) / 2, dx = Math.cos(dirA), dy = Math.sin(dirA);
+        const byAlong = arm.slice().sort((a, b) => (a.lx * dx + a.ly * dy) - (b.lx * dx + b.ly * dy));
+        const bySide = arm.slice().sort((a, b) => (-a.lx * dy + a.ly * dx) - (-b.lx * dy + b.ly * dx));
+        const n = arm.length;
+        byAlong.forEach((f, i) => { f._u = n > 1 ? i / (n - 1) : 0.5; });
+        bySide.forEach((f, i) => { f._v = n > 1 ? (i / (n - 1)) * 2 - 1 : 0; });
+        for (const f of arm) {
+          const along = Rl - (Rl - a0) * Math.sqrt(1 - f._u * 0.985);
+          const half = wBase * (Rl - along) / (Rl - a0);
+          const lat = f._v * half * 0.9;
+          f.tlx = dx * along - dy * lat;
+          f.tly = dy * along + dx * lat;
+        }
+      }
+    } else if (p === 'write') {
+      writer.start();
+    } else if (p === 'done') {
+      finish();
+    }
+  }
+
+  function seqStep(dt, t) {
+    // fixed small substeps keep the springs stable even when fast-forwarding
+    const steps = Math.max(1, Math.ceil(dt / (1 / 90)));
+    const h = dt / steps;
+    for (let i = 0; i < steps && mode === 'playing'; i++) seqSub(h, t - dt + h * (i + 1));
+  }
+
+  // swarms moving through the fog stir the air, just like the cursor does
+  let airMovers = [];
+
+  function readyToForm() {
+    if (seqT > SEQ.deadline) { seqLog.push('DEADLINE'); return true; }
+    if (!birthsDone || courts.length || seqT < SEQ.riseEnd || seqT - lastJoin < 0.8) return false;
+    const alive = aliveIdx();
+    if (alive.length !== 1 || fireflies.some((f) => !f.joined)) return false;
+    const g = G[alive[0]], B = beaconPos();
+    return finalAt && seqT > finalAt + 1.4 && seqT - g.settleAt > 0.3 && Math.hypot(g.x - B.x, g.y - B.y) < 70 * S;
+  }
+
+  function seqSub(dt, t) {
+    seqT += dt;
+    if (phase === 'gather' && TL.form > 1e8 && readyToForm()) { scheduleForm(seqT); seqLog.push(`${seqT.toFixed(1)} FORM`); }
+    const target = ORDER.indexOf(phaseAt(seqT));
+    while (ORDER.indexOf(phase) < target) {
+      phase = ORDER[ORDER.indexOf(phase) + 1];
+      enterPhase(phase);
+    }
+    if (mode !== 'playing') return;
+
+    const excite = smooth(0, SEQ.riseEnd, seqT);
+    const rise = riseAt();
+    const steady = phase !== 'gather' ? 1 : finalAt ? smooth(finalAt + 0.2, finalAt + 1.7, seqT) : 0;
+    const hueT = phase !== 'gather' ? 1 : Math.max(0.3 * rise, finalAt ? smooth(finalAt, finalAt + 1.8, seqT) : 0);
+
+    if (phase === 'gather') {
+      updateSwarms(t, dt);
+      groupStats();
+      separation(11 * S);
+      for (const f of fireflies) {
+        if (!f.joined) idleStep(f, t, dt);
+        else memberStep(f, t, dt, excite);
+      }
+      airMovers = G.filter((g) => !g.absorbed && g.cnt > 3).map((g) => ({ x: g.x, y: g.y, vx: g.vx, vy: g.vy, r: groupR(g.cnt) * heightScale(g.y) * 1.4 }));
+    } else if (phase === 'form') {
+      const u = smooth(TL.form, TL.form + 0.7, seqT);
+      const B = beaconPos();
+      spring(C, B.x, B.y, 3, dt);
+      for (const f of fireflies) {
+        f.flashT += dt;
+        localStep(f, t, dt, f.tlx, f.tly, lerp(3, 16, u), lerp(0.45, 0.75, u), 18 * S, 0, 0);
+      }
+      airMovers = [];
+    } else {
+      // collapse / bloom: spiral inward like water down a drain
+      const u = smooth(TL.collapse, TL.bloom, seqT);
+      persp = lerp(1, 0.66, u);
+      for (const f of fireflies) {
+        f.flashT += dt;
+        localStep(f, t, dt, 0, 0, lerp(16, 70, u), 0.85, 10 * S, 0, lerp(2, 9, u));
+      }
+    }
+
+    for (const f of fireflies) {
+      if (!f.joined) continue;
+      const eng = phase === 'gather' ? f.eng : 1;
+      const dsT = phase === 'gather' ? lerp(sizeScale(f.z), 0.95 * f.persp, eng) : f.dsF * persp;
+      f.ds += (dsT - f.ds) * damp(3, dt);
+      if (phase !== 'gather') f.persp = persp * 0.55;
+      f.hue += (hueT * eng - f.hue) * damp(3, dt);
+      const ember = lerp(0.1, 0.24, excite) * eng;
+      let b = Math.max(envelope(f), ember, steady * (0.82 + 0.18 * Math.sin(t * 8 + f.n1p)));
+      if (phase === 'collapse') b = 1;
+      if (phase === 'bloom') b = 1 - smooth(TL.bloom, TL.bloom + 0.28, seqT);
+      if (phase === 'write') b = 0;
+      f.bright = b;
+    }
+
+    if (phase === 'collapse') beaconGrowth = 0;
+    if (phase === 'bloom' || phase === 'write') beaconGrowth = easeOut(clamp((seqT - TL.bloom) / SEQ.bloomDur, 0, 1));
+  }
+
+  // =====================================================================
+  // Mode transitions, scroll lock
+  // =====================================================================
+  function setLocked(on) {
+    document.documentElement.classList.toggle('scroll-locked', on && devLock.checked);
+  }
+
+  function start() {
+    if (mode !== 'idle') return;
+    if (reducedMotion) {
+      mode = 'playing';
+      phase = 'done';
+      finish();
+      return;
+    }
+    mode = 'playing';
+    phase = 'gather';
+    seqT = 0;
+    beaconGrowth = 0;
+    playStartedAt = performance.now();
+    setupSequence();
+    setLocked(true);
+    hintEl.classList.add('is-hidden');
+    hitEl.dataset.mode = 'playing';
+    hitEl.setAttribute('aria-label', 'The Beacon animation is playing');
+  }
+
+  const SEEN_KEY = 'beacon-scene-seen';
+  function finish() {
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage unavailable */ }
+    mode = 'done';
+    phase = 'done';
+    beaconGrowth = 1;
+    setLocked(false);
+    // when the writing plays out, the message follows the name after a short
+    // pause; otherwise (scrolled away, reduced motion) everything is simply shown
+    msgEl.style.transitionDelay = writer.running ? `${WRITE.nameAt + WRITE.name + 0.45}s` : '';
+    msgEl.classList.add('is-visible');
+    logoEl.classList.add('is-lit');
+    if (!writer.running) writer.complete();
+    hitEl.dataset.mode = 'done';
+    hitEl.disabled = true;
+    // the field slowly comes back to life
+    for (const f of fireflies) {
+      placeIdle(f);
+      f.vis = 0;
+      f.visDelay = Math.random() < CFG.rekindleFraction ? rand(1.2, 7) : Infinity;
+    }
+    setTimeout(() => {
+      hintText.textContent = 'Scroll to explore';
+      hintEl.classList.remove('is-hidden');
+    }, 1400);
+  }
+
+  function reset() {
+    G = []; courts = []; airMovers = [];
+    mode = 'idle'; phase = 'idle'; seqT = 0; beaconGrowth = 0;
+    setLocked(false);
+    buildFireflies();
+    fireflies.forEach((f) => { f.vis = 1; });
+    msgEl.classList.remove('is-visible');
+    logoEl.classList.remove('is-lit');
+    writer.clear();
+    hintText.textContent = coarse ? 'Swipe or tap to light the beacon' : 'Scroll or click to light the beacon';
+    idleT = 0;
+    hintEl.classList.toggle('is-hidden', CFG.autoStartDelay != null);
+    hitEl.dataset.mode = 'idle';
+    hitEl.disabled = false;
+    hitEl.setAttribute('aria-label', 'Play the Beacon animation');
+    window.scrollTo({ top: 0 });
+  }
+
+
+  const sceneAtTop = () => {
+    const r = sceneEl.getBoundingClientRect();
+    return r.top > -8 && r.bottom > window.innerHeight * 0.5;
+  };
+
+  devLock.checked = CFG.lockScroll;
+
+  window.addEventListener('wheel', (e) => {
+    if (mode === 'playing' && devLock.checked) { e.preventDefault(); return; }
+    if (mode === 'idle' && e.deltaY > 0 && sceneAtTop()) {
+      if (devLock.checked) e.preventDefault();
+      start();
+    }
+  }, { passive: false });
+
+  let touchY = null;
+  window.addEventListener('touchstart', (e) => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (mode === 'playing' && devLock.checked) { e.preventDefault(); return; }
+    if (mode === 'idle' && touchY != null && sceneAtTop()) {
+      const dy = touchY - (e.touches[0]?.clientY ?? touchY);
+      if (dy > 6) { if (devLock.checked) e.preventDefault(); start(); }
+    }
+  }, { passive: false });
+
+  const SCROLL_KEYS = new Set(['ArrowDown', 'PageDown', ' ', 'Spacebar', 'End']);
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey) { reset(); return; }
+    if (!SCROLL_KEYS.has(e.key)) return;
+    if (mode === 'playing' && devLock.checked) { e.preventDefault(); return; }
+    if (mode === 'idle' && sceneAtTop() && e.target !== hitEl) {
+      if (devLock.checked) e.preventDefault();
+      start();
+    }
+  });
+
+  // a click only starts the sequence early; once it plays, it plays at its own pace
+  hitEl.addEventListener('click', () => { if (mode === 'idle') start(); });
+
+  sceneEl.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    const r = sceneEl.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+    if (pointer.active && pointer.t) {
+      const dtp = Math.max(8, now - pointer.t) / 1000;
+      pointer.vx = lerp(pointer.vx, (x - pointer.x) / dtp, 0.5);
+      pointer.vy = lerp(pointer.vy, (y - pointer.y) / dtp, 0.5);
+    } else { pointer.sx = x; pointer.sy = y; }
+    pointer.x = x; pointer.y = y; pointer.t = now; pointer.active = true;
+  });
+  sceneEl.addEventListener('pointerleave', () => { pointer.active = false; pointer.t = 0; pointer.vx = pointer.vy = 0; });
+
+  // =====================================================================
+  // Drawing
+  // =====================================================================
+  function drawSprite(img, x, y, R, a) {
+    if (a <= 0.003 || R <= 0) return;
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.drawImage(img, x - R, y - R, R * 2, R * 2);
+  }
+
+  // Light sources that scatter in the fog: the gathered swarm, then the beacon.
+  function fogLights(t) {
+    const lights = [];
+    if (mode === 'playing' && before('form')) {
+      const N = fireflies.length;
+      for (const g of G) {
+        if (g.absorbed || g.cnt < 3 || g.bsum < 0.3) continue;
+        const share = g.cnt / N;
+        lights.push({
+          x: g.lx, y: g.ly, r: Math.min(W, H) * lerp(0.14, 0.42, Math.sqrt(share)),
+          a: Math.min(0.4, (g.bsum / N) * 2.4 * Math.sqrt(share) * 0.6), gold: g.hsum / g.cnt
+        });
+      }
+    } else if (mode === 'playing') {
+      let sx = 0, sy = 0, sb = 0, sh = 0, n = 0;
+      for (const f of fireflies) {
+        sx += f.x * f.bright; sy += f.y * f.bright; sb += f.bright; sh += f.hue; n++;
+      }
+      if (sb > 0.5 && phase !== 'bloom' && phase !== 'write') {
+        const share = n / fireflies.length;
+        lights.push({
+          x: sx / sb, y: sy / sb,
+          r: Math.min(W, H) * lerp(0.25, 0.42, share),
+          a: Math.min(0.4, clamp((sb / fireflies.length) * 2.4, 0, 1) * share * 0.6),
+          gold: sh / n
+        });
+      }
+    }
+    if (beaconGrowth > 0 || phase === 'collapse') {
+      const B = beaconPos();
+      const g = phase === 'collapse' ? 0.5 * smooth(TL.collapse, TL.bloom, seqT) : beaconGrowth;
+      const flash = phase === 'bloom' || phase === 'write' ? (1 - beaconGrowth) * 1.4 : 0;
+      const pulse = 0.88 + 0.12 * Math.sin(t * 2.1);
+      lights.push({ x: B.x, y: B.y, r: Math.min(W, H) * (0.7 + flash * 0.4), a: (g * pulse * 0.5 + flash * 0.6), gold: 1 });
+    }
+    return lights;
+  }
+
+  function drawLitFog(t) {
+    const lights = fogLights(t);
+    if (!lights.length) return;
+    const k = FOG_K;
+    litx.setTransform(1, 0, 0, 1, 0, 0);
+    litx.globalCompositeOperation = 'source-over';
+    litx.clearRect(0, 0, lit.width, lit.height);
+    litx.setTransform(k, 0, 0, k, 0, 0);
+    litx.globalCompositeOperation = 'lighter';
+    for (const L of lights) {
+      const gr = litx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+      const c = L.gold > 0.5 ? '255,198,128' : '196,238,140';
+      gr.addColorStop(0, `rgba(${c},${Math.min(1, L.a)})`);
+      gr.addColorStop(0.35, `rgba(${c},${Math.min(1, L.a) * 0.35})`);
+      gr.addColorStop(1, `rgba(${c},0)`);
+      litx.fillStyle = gr;
+      litx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    }
+    // keep the light only where there is fog to catch it
+    litx.setTransform(1, 0, 0, 1, 0, 0);
+    litx.globalCompositeOperation = 'destination-in';
+    litx.drawImage(fogBack, 0, 0, lit.width, lit.height);
+    litx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+    // fog sheets are faint, so the masked light is boosted when composited
+    ctx.drawImage(lit, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    // plus a broad soft haze so the light also reads between the wisps
+    ctx.globalCompositeOperation = 'lighter';
+    for (const L of lights) {
+      drawSprite(L.gold > 0.5 ? SPR.poolGold : SPR.pool, L.x, L.y, L.r * 1.1, Math.min(0.18, L.a * 0.12));
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function spike(cx, cy, ang, len, w, a) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const gr = ctx.createLinearGradient(cx, cy, cx + dx * len, cy + dy * len);
+    gr.addColorStop(0, `rgba(255,246,222,${a})`);
+    gr.addColorStop(0.35, `rgba(255,222,160,${a * 0.35})`);
+    gr.addColorStop(1, 'rgba(255,210,140,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(cx - dy * w, cy + dx * w);
+    ctx.lineTo(cx + dx * len, cy + dy * len);
+    ctx.lineTo(cx + dy * w, cy - dx * w);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // tips match the logo's ray lengths (top 146, right 138, bottom 152, left 134)
+  function logoStarPath(cx, cy, R) {
+    const t = R, r = R * 0.945, b = R * 1.04, l = R * 0.92, w = R * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - t);
+    ctx.quadraticCurveTo(cx + w, cy - w, cx + r, cy);
+    ctx.quadraticCurveTo(cx + w, cy + w, cx, cy + b);
+    ctx.quadraticCurveTo(cx - w, cy + w, cx - l, cy);
+    ctx.quadraticCurveTo(cx - w, cy - w, cx, cy - t);
+    ctx.closePath();
+  }
+
+  function drawBeacon(t) {
+    const B = beaconPos();
+    const g = beaconGrowth;
+    ctx.globalCompositeOperation = 'lighter';
+
+    // collapse: a hot point gathers as the fireflies converge
+    if (phase === 'collapse') {
+      const k = smooth(TL.collapse, TL.bloom, seqT);
+      drawSprite(SPR.starGlow, B.x, B.y, beaconR() * (1 + 3 * k), 0.7 * k);
+    }
+    if (g <= 0) { ctx.globalCompositeOperation = 'source-over'; return; }
+
+    // bloom flash + shockwave ring
+    if (phase === 'bloom' || phase === 'write') {
+      const k = g;
+      drawSprite(SPR.starGlow, B.x, B.y, Math.min(W, H) * (0.15 + 0.5 * k), 0.75 * (1 - k) * (1 - k));
+      ctx.globalAlpha = 0.4 * (1 - k);
+      ctx.strokeStyle = 'rgba(255,226,170,1)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(B.x, B.y, Math.min(W, H) * 0.32 * k, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    const pulse = 0.9 + 0.1 * Math.sin(t * 2.1);
+    const R = beaconR() * g * pulse;
+    drawSprite(SPR.starGlow, B.x, B.y, R * 14, 0.32 * g);
+    drawSprite(SPR.starGlow, B.x, B.y, R * 6, 0.4 * g);
+    drawSprite(SPR.starGlow, B.x, B.y, R * 2.6, 0.3 * g);
+
+    // faint glints along the rays, a little longer than the star itself
+    const sp = 0.3 * g;
+    spike(B.x, B.y, -Math.PI / 2, R * 2.4, 1.1, sp);
+    spike(B.x, B.y, Math.PI / 2, R * 2.4, 1.1, sp);
+    spike(B.x, B.y, 0, R * 2.1, 1, sp * 0.8);
+    spike(B.x, B.y, Math.PI, R * 2.1, 1, sp * 0.8);
+
+    ctx.globalCompositeOperation = 'source-over';
+    // star body: the logo's four-point star with deeply curved sides
+    logoStarPath(B.x, B.y, R);
+    const body = ctx.createRadialGradient(B.x, B.y, 0, B.x, B.y, R);
+    body.addColorStop(0, `rgba(255,252,236,${g})`);
+    body.addColorStop(0.3, `rgba(255,226,150,${g})`);
+    body.addColorStop(1, `rgba(240,168,58,${0.95 * g})`);
+    ctx.fillStyle = body;
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    drawSprite(SPR.core, B.x, B.y, R * 0.32, 0.75 * g);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // 'far' fireflies sit behind the rolling ground fog, 'near' ones in front of it
+  function drawFireflies(pass) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of fireflies) {
+      const b = f.bright;
+      if (b < 0.01) continue;
+      const isFar = f.ds < 0.72 && f.y > horizonY - H * 0.08;
+      if ((pass === 'far') !== isFar) continue;
+      const sz = f.size * f.ds * Math.max(0.8, S);
+      const R = sz * 20 * (0.55 + 0.45 * b);
+      const h = f.hue;
+      if (h < 0.99) drawSprite(SPR.haloGreen, f.x, f.y, R, b * (1 - h));
+      if (h > 0.01) drawSprite(SPR.haloGold, f.x, f.y, R, b * h);
+      drawSprite(SPR.core, f.x, f.y, sz * 2.9, Math.min(1, b * 1.15));
+      // light pooling on the field around bright, nearby fireflies
+      if (b > 0.2 && f.persp > 0.8) {
+        const pr = sz * 46;
+        drawSprite(h > 0.5 ? SPR.poolGold : SPR.pool, f.x, f.y + pr * 0.15, pr, b * 0.05 * (mode === 'playing' ? 0.55 : 1));
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // light scattered through the front grass from low fireflies
+  function drawSpill() {
+    const top = H * 0.78;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of fireflies) {
+      if (f.bright < 0.15 || f.y < top) continue;
+      const sz = f.size * f.ds * Math.max(0.75, S);
+      drawSprite(f.hue > 0.5 ? SPR.haloGold : SPR.haloGreen, f.x, f.y, sz * 16, f.bright * 0.22);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawDebug() {
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.font = '11px ui-monospace, monospace';
+    if (mode === 'playing' && before('form')) {
+      G.forEach((g, i) => {
+        if (g.absorbed) return;
+        ctx.strokeStyle = g.court ? 'rgba(255,140,140,.6)' : 'rgba(120,200,255,.6)';
+        const r = groupR(g.cnt) * heightScale(g.y);
+        ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(200,220,255,.85)';
+        ctx.fillText(`${i} · ${g.cnt}`, g.x + r + 4, g.y);
+      });
+      ctx.strokeStyle = 'rgba(255,200,120,.5)';
+      for (const c of courts) {
+        ctx.beginPath(); ctx.moveTo(G[c.a].x, G[c.a].y); ctx.lineTo(G[c.b].x, G[c.b].y); ctx.stroke();
+      }
+      const P = homePoint(riseAt());
+      ctx.beginPath(); ctx.arc(P.x, P.y, 4, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function draw(t, dt) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bg, 0, 0, W, H);
+    updateFog(t, dt);
+    ctx.drawImage(fogBack, 0, 0, W, H);
+    drawFireflies('far');
+    ctx.drawImage(fogFront, 0, 0, W, H);
+    drawFireflies('near');
+    drawLitFog(t);
+    drawBeacon(t);
+    drawGrass(t, dt);
+    drawSpill();
+    if (devDebug.checked) drawDebug();
+  }
+
+  // =====================================================================
+  // Loop
+  // =====================================================================
+  let rafId = 0, last = 0, inView = true, fpsAcc = 0, fpsN = 0, fps = 0, idleT = 0;
+
+  function frame(now) {
+    rafId = 0;
+    if (!inView || document.hidden) return;
+    const realDt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+    const base = parseFloat(devSpeed.value) || 1;
+    const dt = realDt * base;
+    const sdt = dt;
+    clock += sdt;
+
+    if (mode === 'idle') {
+      for (const f of fireflies) idleStep(f, clock, dt);
+      // after a short look at the quiet field, the sequence starts by itself
+      if (CFG.autoStartDelay != null && sceneAtTop()) {
+        idleT += dt;
+        if (idleT > CFG.autoStartDelay) start();
+      }
+    } else if (mode === 'playing') {
+      seqStep(sdt, clock);
+      // safety valve: never hold the page for long
+      if (mode === 'playing' && now - playStartedAt > 45000) finish();
+    } else {
+      for (const f of fireflies) {
+        if (f.visDelay > 0) { f.visDelay -= dt; f.vis = 0; }
+        else f.vis = Math.min(1, f.vis + dt / 1.8);
+        idleStep(f, clock, dt);
+      }
+    }
+
+    writer.tick(mode === 'playing' ? sdt : dt);
+    draw(clock, dt);
+
+    fpsAcc += realDt; fpsN++;
+    if (fpsAcc > 0.5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+    const sw = mode === 'playing' && phase === 'gather' ? ` · ${aliveIdx().length} swarms${courts.length ? ' (' + courts.length + ' courting)' : ''}` : '';
+    devPhase.textContent = `${mode === 'playing' ? phase : mode} ${mode === 'playing' ? seqT.toFixed(1) + 's' : ''}${sw} · ${fps}fps · ${fireflies.length}`;
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function ensureLoop() {
+    if (!rafId && inView && !document.hidden) { last = 0; rafId = requestAnimationFrame(frame); }
+  }
+
+  // =====================================================================
+  // Setup / resize
+  // =====================================================================
+  function resize() {
+    const oldW = W, oldH = H;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = sceneEl.clientWidth;
+    H = sceneEl.clientHeight;
+    S = clamp(Math.min(W, H) / 850, 0.6, 1.35);
+    horizonY = H * CFG.horizon;
+    measureLogo();
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    buildBackground();
+    buildGrass();
+    if (!oldW || mode === 'idle') {
+      buildFireflies();
+    } else {
+      const sx = W / oldW, sy = H / oldH;
+      fireflies.forEach((f) => { f.x *= sx; f.y *= sy; });
+      C.x *= sx; C.y *= sy;
+      G.forEach((g) => { g.x *= sx; g.y *= sy; });
+      courts.forEach((c) => { c.x *= sx; c.y *= sy; });
+    }
+  }
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+
+  let resizeQueued = false;
+  new ResizeObserver(() => {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; resize(); });
+  }).observe(sceneEl);
+
+  new IntersectionObserver((entries) => {
+    const e = entries[entries.length - 1];
+    inView = e.isIntersecting;
+    // scrolled completely out of view mid-sequence: show the final view, so the
+    // lit logo is waiting on return instead of the animation playing unseen
+    if (mode === 'playing' && !e.isIntersecting) { seqLog.push('scrolled away'); finish(); }
+    ensureLoop();
+  }).observe(sceneEl);
+  document.addEventListener('visibilitychange', ensureLoop);
+
+  // dev panel
+  document.getElementById('dev-replay').addEventListener('click', reset);
+  document.getElementById('dev-toggle').addEventListener('click', () => document.getElementById('dev').classList.toggle('is-collapsed'));
+  devLock.addEventListener('change', () => setLocked(mode === 'playing'));
+
+  resize();
+  // with auto-start the "scroll or click" prompt would only flash, so keep it hidden
+  if (CFG.autoStartDelay != null) hintEl.classList.add('is-hidden');
+  let seenBefore = false;
+  try { seenBefore = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* storage unavailable */ }
+  if (CFG.skipForReturning && seenBefore) { mode = 'playing'; finish(); }
+  ensureLoop();
+
+  // exposed for quick tweaking from the console
+  window.beaconScene = { CFG, start, reset, seqLog };
+})();
+</script>
+</body>
+</html>

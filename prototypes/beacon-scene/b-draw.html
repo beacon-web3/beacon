@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon — drawing the B (prototype)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f4f1fa;
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 45%, rgba(74, 38, 104, .32), transparent 70%),
+      linear-gradient(#060309, #0c0614 30%, #140a20 60%, #07040b);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .stage { width: min(62vh, 74vw); aspect-ratio: 675 / 720; position: relative; }
+  .stage svg { width: 100%; height: 100%; overflow: visible; display: block; }
+
+  .dev {
+    position: fixed; top: 12px; right: 12px; z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(10, 8, 18, .82); border: 1px solid rgba(255, 255, 255, .08);
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #c9c3d8;
+  }
+  .dev button, .dev select {
+    font: inherit; color: #f4f1fa; background: #1d1830; border: 1px solid #3a3252;
+    border-radius: 6px; padding: 4px 8px; cursor: pointer;
+  }
+  .dev label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  #readout { color: #ffd27a; min-width: 9ch; }
+</style>
+</head>
+<body>
+
+<div class="dev">
+  <button type="button" id="replay">Replay</button>
+  <label>Speed
+    <select id="speed">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="from-star" checked> Start from the star</label>
+  <label><input type="checkbox" id="loop"> Loop</label>
+  <label><input type="checkbox" id="guides"> Guides</label>
+  <span id="readout"></span>
+</div>
+
+<div class="stage">
+  <!-- Same viewBox as the scene logo: spans the B and its star; star centre (882, 378). -->
+  <svg viewBox="345 232 675 720" role="img" aria-label="Beacon">
+    <defs>
+      <linearGradient id="b-fill" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#d9d8e0"/>
+      </linearGradient>
+      <radialGradient id="star-fill" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#fffcec"/>
+        <stop offset="0.3" stop-color="#ffe296"/>
+        <stop offset="1" stop-color="#f0a83a"/>
+      </radialGradient>
+      <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#fff6d6" stop-opacity="1"/>
+        <stop offset="0.18" stop-color="#ffd98a" stop-opacity=".75"/>
+        <stop offset="0.5" stop-color="#ffb84d" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+
+      <path id="b-shape" d="M345 390H690C770 390 815 450 815 540C815 595 792 630 762 650C830 672 862 730 862 790C862 880 790 952 690 952H357C420 895 520 862 680 862C730 862 760 830 760 790C760 745 725 710 680 710H500V620H655C695 620 720 585 720 548C720 505 690 478 655 478H440V760C440 840 400 890 345 928Z"/>
+
+      <!-- keeps the stem's stroke from touching the swoosh tip just below its tail -->
+      <clipPath id="stem-clip" clipPathUnits="userSpaceOnUse">
+        <path d="M300 300H452V872L350 944H300Z"/>
+      </clipPath>
+
+      <!-- keeps the upper bowl's stroke out of the lower bowl below the waist -->
+      <clipPath id="upper-clip" clipPathUnits="userSpaceOnUse">
+        <path d="M300 300H1000V650H762L680 712V1000H300Z"/>
+      </clipPath>
+
+      <!-- One continuous pen route, end to end, revealing the B through a mask:
+           from the stem's pointed tail up the stem, along the top bar, round the
+           upper bowl and out along the middle bar; a hairpin back along the bar,
+           round the lower bowl, and out to the tip of the swoosh. It is split into
+           pieces only so the stem can be clipped; they are drawn as one stroke. -->
+      <mask id="pen-mask" maskUnits="userSpaceOnUse" x="300" y="200" width="760" height="800">
+        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="130">
+          <path class="route" clip-path="url(#stem-clip)" d="M352 912C374 884 392 836 392 760V428"/>
+          <path class="route" clip-path="url(#upper-clip)" d="M392 428H672C735 428 767 478 767 545C767 615 728 665 672 665H505"/>
+          <path class="route" d="M505 665H700C772 670 811 722 811 790C811 862 766 907 690 907H600C500 907 420 922 352 952"/>
+        </g>
+      </mask>
+    </defs>
+
+    <!-- the star (the beacon) -->
+    <g id="star" style="transform-origin: 882px 378px; transform-box: view-box;">
+      <circle cx="882" cy="378" r="260" fill="url(#glow)" opacity=".45"/>
+      <path fill="url(#star-fill)" d="M882 232Q897 363 1020 378Q897 393 882 530Q867 393 748 378Q867 363 882 232Z"/>
+    </g>
+
+    <use href="#b-shape" fill="url(#b-fill)" mask="url(#pen-mask)"/>
+
+    <!-- a warm sheen that sweeps the finished letter, as if lit by the beacon -->
+    <g id="sheen" opacity="0">
+      <use href="#b-shape" fill="#ffe2a6" style="mix-blend-mode: screen"/>
+    </g>
+
+    <!-- the pen tip: a firefly's light -->
+    <g id="spark" opacity="0">
+      <circle r="70" fill="url(#glow)"/>
+      <circle r="9" fill="#fffbea" filter="url(#soft)"/>
+      <circle r="5" fill="#ffffff"/>
+    </g>
+
+    <g id="guide-layer" fill="none" stroke="#74e0ff" stroke-width="2" stroke-dasharray="6 6" opacity=".7" style="display:none"></g>
+  </svg>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  const pieces = [...document.querySelectorAll('#pen-mask .route')];
+  const spark = $('spark'), star = $('star'), sheen = $('sheen');
+  const STAR = { x: 882, y: 378 };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const DRAW = 2.7;     // the whole letter, one stroke (s)
+  const FLY = 0.6;      // the light leaving the star for the start of the stroke
+  const SHEEN = 0.9;
+  const STAR_IN = 0.7;  // when the star ignites last instead
+
+  // ---- the route as one curve --------------------------------------------
+  // pieces laid end to end by arc length
+  const lens = pieces.map((p) => p.getTotalLength());
+  const offs = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
+  const TOTAL = lens.reduce((a, b) => a + b, 0);
+  pieces.forEach((p, i) => { p.style.strokeDasharray = `${lens[i]} ${lens[i] + 1}`; });
+
+  function pointAt(s) {
+    s = clamp(s, 0, TOTAL);
+    let i = pieces.length - 1;
+    while (i > 0 && s < offs[i]) i--;
+    return pieces[i].getPointAtLength(clamp(s - offs[i], 0, lens[i]));
+  }
+
+  // A hand slows into corners and the hairpin, and speeds up on the straights.
+  // Speed comes from the route's curvature; integrating 1/speed gives a
+  // time → distance table, so the stroke never stops or jumps.
+  const STEP = 3;
+  const samples = [];
+  for (let s = 0; s <= TOTAL; s += STEP) samples.push(pointAt(s));
+  const n = samples.length;
+  const speed = samples.map((_, i) => {
+    const a = samples[Math.max(0, i - 4)], b = samples[i], c = samples[Math.min(n - 1, i + 4)];
+    let d = Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x);
+    d = Math.abs(d - 2 * Math.PI * Math.round(d / (2 * Math.PI)));
+    const curv = d / (8 * STEP);                      // radians per unit length
+    const s = i * STEP;
+    const ends = (0.3 + 0.7 * smooth(0, 70, s)) * (0.3 + 0.7 * smooth(TOTAL, TOTAL - 110, s));
+    return lerp(1, 0.32, smooth(0.002, 0.03, curv)) * ends;
+  });
+  // smooth the speed so slow-downs ease in rather than snap
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < n - 1; i++) speed[i] = (speed[i - 1] + 2 * speed[i] + speed[i + 1]) / 4;
+  }
+  const timeAt = [0];
+  for (let i = 1; i < n; i++) timeAt.push(timeAt[i - 1] + STEP / Math.max(0.05, (speed[i - 1] + speed[i]) / 2));
+  const T_RAW = timeAt[n - 1];
+  function distAt(u) {           // u: 0..1 of the draw time → arc length
+    const tt = clamp(u, 0, 1) * T_RAW;
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (timeAt[m] <= tt) lo = m; else hi = m; }
+    const f = (tt - timeAt[lo]) / Math.max(1e-6, timeAt[hi] - timeAt[lo]);
+    return Math.min(TOTAL, (lo + f) * STEP);
+  }
+
+  // ---- timeline -------------------------------------------------------------
+  let t = 0, last = 0, total = 0, fromStar = true, drawAt = 0;
+
+  function build() {
+    fromStar = $('from-star').checked;
+    drawAt = fromStar ? FLY : 0;
+    total = drawAt + DRAW + 0.45 + SHEEN * 0.6 + (fromStar ? 0 : STAR_IN) + 0.3;
+    t = reduced ? total : 0;
+  }
+
+  // a gentle arc from the star down to the start of the stroke
+  function flyPoint(u) {
+    const end = pointAt(0);
+    const c = { x: lerp(STAR.x, end.x, 0.45), y: Math.min(STAR.y, end.y) - 120 };
+    const a = 1 - u;
+    return { x: a * a * STAR.x + 2 * a * u * c.x + u * u * end.x, y: a * a * STAR.y + 2 * a * u * c.y + u * u * end.y };
+  }
+
+  function reveal(s) {
+    // nothing at all is shown before the pen touches down (a round cap on a
+    // zero-length dash would otherwise leave a dot)
+    pieces.forEach((p, i) => {
+      const drawn = clamp(s - offs[i], 0, lens[i]);
+      p.style.visibility = drawn > 0.01 ? 'visible' : 'hidden';
+      p.style.strokeDashoffset = String(lens[i] - drawn);
+    });
+  }
+
+  function render() {
+    const u = (t - drawAt) / DRAW;
+    let s = 0, sp = null, sparkA = 0, label;
+
+    if (fromStar && t < drawAt) {
+      label = 'fly';
+      const k = easeInOut(t / FLY);
+      sp = flyPoint(k); sparkA = lerp(0.6, 1, k);
+    } else if (u < 1) {
+      label = 'draw';
+      s = distAt(u);
+      sp = pointAt(s); sparkA = 1;
+    } else {
+      s = TOTAL;
+      const since = t - (drawAt + DRAW);
+      label = since < 0.45 ? 'settle' : t < total ? 'sheen' : 'done';
+      if (since < 0.45) { sp = pointAt(TOTAL); sparkA = 1 - since / 0.45; }
+    }
+    reveal(s);
+
+    const sheenAt = drawAt + DRAW + 0.2;
+    const ks = clamp((t - sheenAt) / SHEEN, 0, 1);
+    sheen.style.opacity = String(0.5 * Math.sin(Math.PI * ks));
+
+    let starK = 1;
+    if (!fromStar) starK = 1 - Math.pow(1 - clamp((t - (sheenAt + SHEEN * 0.3)) / STAR_IN, 0, 1), 3);
+    star.style.transform = `scale(${starK})`;
+    star.style.opacity = String(starK);
+
+    if (sp) {
+      const flicker = 0.9 + 0.1 * Math.sin(t * 31) * Math.sin(t * 17);
+      spark.setAttribute('transform', `translate(${sp.x} ${sp.y})`);
+      spark.style.opacity = String(sparkA * flicker);
+    } else spark.style.opacity = '0';
+    $('readout').textContent = `${label} ${Math.min(t, total).toFixed(2)}s`;
+  }
+
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    t += dt * parseFloat($('speed').value);
+    if (t > total + 1.2 && $('loop').checked) t = 0;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function drawGuides() {
+    const g = $('guide-layer');
+    g.innerHTML = pieces.map((p) => `<path d="${p.getAttribute('d')}"/>`).join('');
+    g.style.display = $('guides').checked ? '' : 'none';
+  }
+
+  $('replay').addEventListener('click', build);
+  $('from-star').addEventListener('change', build);
+  $('guides').addEventListener('change', drawGuides);
+  window.addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === 'R') build(); });
+
+  build();
+  drawGuides();
+  render();
+  requestAnimationFrame(frame);
+  window.bDraw = { replay: build, seek: (x) => { t = x; } };
+})();
+</script>
+</body>
+</html>

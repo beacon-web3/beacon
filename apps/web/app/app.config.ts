@@ -1,9 +1,11 @@
 export default defineAppConfig({
   ui: {
+    // brand palette (decision 0029): gold primary, velvet secondary,
+    // velvet-tinted neutrals; the scales live in assets/css/main.css
     colors: {
       primary: 'beacon',
-      secondary: 'ledger',
-      neutral: 'slate'
+      secondary: 'velvet',
+      neutral: 'mist'
     },
     icons: {
       loading: 'i-lucide-loader-circle',
@@ -28,6 +30,15 @@ export default defineAppConfig({
           }
         }
       },
+      compoundVariants: [
+        {
+          // bright gold with dark text in both modes: light mode's primary
+          // is a deep gold for legible text, which is too dark for a button
+          color: 'primary',
+          variant: 'solid',
+          class: 'text-velvet-950 bg-beacon-400 hover:bg-beacon-300 active:bg-beacon-300 disabled:bg-beacon-400 aria-disabled:bg-beacon-400 outline-beacon-400/40'
+        }
+      ],
       defaultVariants: {
         color: 'primary',
         variant: 'solid'

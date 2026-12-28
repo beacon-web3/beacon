@@ -101,7 +101,7 @@ async function onLink() {
       >
         <UIcon
           name="i-lucide-shield-check"
-          class="size-4 text-beacon-600 dark:text-beacon-300"
+          class="size-4 text-beacon-700 dark:text-beacon-300"
           aria-hidden="true"
         />
         <span>{{ t('wallet.linkedStatus') }}</span>

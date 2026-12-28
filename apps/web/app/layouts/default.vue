@@ -2,6 +2,12 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 const accountStore = useAccountStore()
+const route = useRoute()
+
+// A page with a full-bleed hero (the homepage scene) hides the header until
+// the visitor scrolls past the hero; it then slides in from the top and stays.
+const headerRevealed = useState('beacon-hero-header-revealed', () => false)
+const headerHidden = computed(() => route.meta.heroOverlay === true && !headerRevealed.value)
 
 const homeSectionPath = (hash: string) => `${localePath('/')}${hash}`
 
@@ -28,7 +34,8 @@ onMounted(() => {
 
 <template>
   <UHeader
-    class="border-b border-rule/80 bg-paper/86 backdrop-blur-xl"
+    class="border-b border-rule/80 bg-paper/86 backdrop-blur-xl transition-[translate,visibility] duration-500 ease-out motion-reduce:transition-none"
+    :class="{ '-translate-y-full invisible': headerHidden }"
     :menu="{ title: t('nav.menu'), description: '' }"
     :ui="{
       container: 'beacon-container h-16',

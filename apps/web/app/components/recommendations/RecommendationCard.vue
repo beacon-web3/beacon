@@ -38,7 +38,7 @@ const to = computed(() => localePath(`/recommendations/${props.recommendation.id
 <template>
   <NuxtLink
     :to="to"
-    class="group block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beacon-600 dark:focus-visible:outline-beacon-300"
+    class="group block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beacon-700 dark:focus-visible:outline-beacon-300"
   >
     <article class="beacon-panel flex h-full flex-col gap-4 p-5 transition group-hover:-translate-y-0.5 group-hover:shadow-ledger">
       <div

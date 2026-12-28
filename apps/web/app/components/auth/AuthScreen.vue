@@ -46,7 +46,7 @@ const { t } = useI18n()
           </div>
           <UIcon
             name="i-lucide-mail-plus"
-            class="size-6 shrink-0 text-beacon-600 dark:text-beacon-300"
+            class="size-6 shrink-0 text-beacon-700 dark:text-beacon-300"
           />
         </div>
 

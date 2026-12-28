@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page } from '@playwright/test'
 
 import { csrfToken } from '../auth/helpers'
 
@@ -146,4 +146,11 @@ export async function prepareRecommendationsPage(context: BrowserContext) {
       url: 'http://127.0.0.1:3000'
     }
   ])
+}
+
+// The homepage hides the header while the hero scene fills the screen and
+// slides it in once the scene is scrolled past.
+export async function revealHomeHeader(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight * 1.5))
+  await expect(page.getByRole('banner')).toBeVisible()
 }

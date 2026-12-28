@@ -9,7 +9,7 @@ defineProps<{
 <template>
   <article class="relative rounded-xl border border-rule bg-paper/78 p-6 shadow-ledger">
     <div class="flex items-start gap-4">
-      <span class="grid size-10 shrink-0 place-items-center rounded-full border border-ledger-line bg-ledger-50 font-serif text-lg font-semibold text-ledger-700 dark:bg-ledger-900 dark:text-ledger-100">
+      <span class="grid size-10 shrink-0 place-items-center rounded-full border border-ledger-line bg-velvet-50 font-serif text-lg font-semibold text-velvet-700 dark:bg-velvet-900 dark:text-velvet-100">
         {{ number }}
       </span>
       <div>

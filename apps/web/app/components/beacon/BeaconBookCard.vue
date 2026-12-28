@@ -46,7 +46,7 @@ defineProps<{
           <p class="beacon-kicker">
             {{ recommendationLabel }}
           </p>
-          <span class="inline-flex w-fit items-center gap-2 rounded-full border border-ledger-line bg-ledger-50 px-3 py-1 text-xs font-semibold text-ledger-700 dark:bg-ledger-900 dark:text-ledger-100">
+          <span class="inline-flex w-fit items-center gap-2 rounded-full border border-ledger-line bg-velvet-50 px-3 py-1 text-xs font-semibold text-velvet-700 dark:bg-velvet-900 dark:text-velvet-100">
             <UIcon
               name="i-lucide-radio"
               class="size-3.5"

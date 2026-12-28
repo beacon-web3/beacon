@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// the layout floats a transparent header over the hero scene
+definePageMeta({ heroOverlay: true })
+
 const { t } = useI18n()
 const localePath = useLocalePath()
 
@@ -71,7 +74,17 @@ const ledgerRows = computed(() => [
 
 <template>
   <div>
-    <section class="beacon-container grid min-h-[calc(100vh-4rem)] gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.95fr)_minmax(22rem,0.72fr)] lg:items-center">
+    <!-- full-bleed hero; it slides up under the sticky header -->
+    <BeaconScene
+      class="-mt-16"
+      about-target="about"
+    />
+
+    <!-- what Beacon is: the scene's "See what Beacon is" button scrolls here -->
+    <section
+      id="about"
+      class="beacon-container grid scroll-mt-16 gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.95fr)_minmax(22rem,0.72fr)] lg:items-center"
+    >
       <div>
         <UBadge
           :label="t('home.badge')"
@@ -123,7 +136,7 @@ const ledgerRows = computed(() => [
           </div>
           <UIcon
             name="i-lucide-book-open-check"
-            class="size-6 shrink-0 text-beacon-600 dark:text-beacon-300"
+            class="size-6 shrink-0 text-beacon-700 dark:text-beacon-300"
           />
         </div>
 
@@ -243,8 +256,6 @@ const ledgerRows = computed(() => [
         :rows="ledgerRows"
       />
     </section>
-
-    <BeaconScene />
 
     <section class="beacon-container py-16 sm:py-24">
       <div class="rounded-2xl border border-rule bg-ink p-7 text-paper sm:p-10 lg:flex lg:items-end lg:justify-between lg:gap-10">

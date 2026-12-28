@@ -9,6 +9,7 @@ import {
   leftHandOfDarkness,
   listEnvelope,
   gotoHydrated,
+  revealHomeHeader,
   prepareRecommendationsPage,
   theFifthSeason
 } from './helpers'
@@ -58,6 +59,7 @@ test.beforeEach(async ({ context, page }) => {
  */
 async function openDiscoveryFromHome(page: Page) {
   await gotoHydrated(page)
+  await revealHomeHeader(page)
   await page.getByRole('banner').getByRole('link', { name: 'Discover', exact: true }).click()
   await expect(page).toHaveURL(/\/recommendations$/)
 }
@@ -106,6 +108,7 @@ test('search filters after the minimum length and hints below it', async ({ page
 
 test('french locale renders the translated discovery page', async ({ page }) => {
   await gotoHydrated(page, '/fr')
+  await revealHomeHeader(page)
   await page.getByRole('banner').getByRole('link', { name: 'Découvrir', exact: true }).click()
   await expect(page).toHaveURL(/\/fr\/recommendations$/)
 

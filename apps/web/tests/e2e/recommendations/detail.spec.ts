@@ -11,6 +11,7 @@ import {
   csrfToken,
   detailRecommendation,
   gotoHydrated,
+  revealHomeHeader,
   jsonResponse,
   leftHandOfDarkness,
   listEnvelope,
@@ -47,6 +48,7 @@ test.beforeEach(async ({ context, page }) => {
  */
 async function openDetailFromList(page: Page) {
   await gotoHydrated(page)
+  await revealHomeHeader(page)
   await page.getByRole('banner').getByRole('link', { name: 'Discover', exact: true }).click()
   await expect(page).toHaveURL(/\/recommendations$/)
 

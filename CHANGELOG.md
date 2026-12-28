@@ -8,7 +8,40 @@ Changelog. Use date-based entries until formal versioning starts.
 
 ## Unreleased
 
+### Changed
+
+- Velvet and gold brand palette across the web app (decision 0029, plan
+  0025):
+  - **Gold primary:** the primary accent is now the gold of the logo's star.
+    It replaces cyan for buttons, links, icons and focus rings. Light mode
+    uses a deep gold for text so it stays legible.
+  - **Velvet secondary and neutrals:** a velvet secondary scale replaces the
+    blue-grey `ledger` scale, and velvet-tinted `mist` neutrals replace slate.
+  - **Surfaces:** light mode has lavender-tinted surfaces with velvet-ink
+    text; dark mode uses the hero's night colours.
+- Frontend e2e specs that open the header from the homepage now scroll past
+  the hero scene first, since the header stays hidden until then.
+
 ### Added
+
+- Firefly hero on the homepage (plan 0024):
+  - The animated scene now opens the homepage at `/` and fills the first
+    screen with the header hidden; the header slides in from the top once
+    the scene is scrolled past and then stays. Fireflies blink over a foggy night
+    field, gather swarm by swarm into the star of the Beacon logo, and the
+    star's light then writes the logo's B and reveals the name "Beacon"
+    under it, followed by the payoff line. The fog is drawn from layered,
+    slowly churning noise so it reads as drifting gas.
+  - When the scene is done, two buttons appear under the payoff line: "Join
+    early access" (to sign-up) and "See what Beacon is", which scrolls to the
+    section about Beacon.
+  - The scene starts by itself after a moment, and scrolling or a click
+    starts it early. It never locks scrolling, and scrolling it fully out of
+    view shows the finished scene. Reduced-motion visitors see the finished
+    scene at once.
+  - The existing homepage sections follow the scene unchanged. The old scene
+    near the bottom of the page and its foreground image were removed.
+  - The prototypes are kept in `prototypes/beacon-scene/`.
 
 - Wallet connection and linking (plan 0021, decisions 0025 and 0026):
   - Registered `@vue-solana/nuxt` in `apps/web/nuxt.config.ts` with the

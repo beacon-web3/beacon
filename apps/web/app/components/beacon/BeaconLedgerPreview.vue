@@ -14,7 +14,7 @@ defineProps<{
 <template>
   <aside class="beacon-panel p-6 sm:p-7">
     <div class="flex items-start gap-3">
-      <div class="grid size-10 place-items-center rounded-md border border-ledger-line bg-ledger-50 text-ledger-700 dark:bg-ledger-900 dark:text-ledger-100">
+      <div class="grid size-10 place-items-center rounded-md border border-ledger-line bg-velvet-50 text-velvet-700 dark:bg-velvet-900 dark:text-velvet-100">
         <UIcon
           name="i-lucide-receipt-text"
           class="size-5"
