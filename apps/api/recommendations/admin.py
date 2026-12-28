@@ -55,6 +55,7 @@ class RecommendationAdmin(admin.ModelAdmin):
         "activated_at",
         "deactivated_at",
         "last_support_at",
+        "page_key",
         "on_chain_program_account",
         "on_chain_recommendation_seed",
         "created_at",
@@ -127,6 +128,13 @@ class RecommendationAdmin(admin.ModelAdmin):
             "Support Summary",
             {
                 "fields": ("support_count", "last_support_at"),
+                "classes": ("collapse",),
+            },
+        ),
+        (
+            "Solana Page Binding (read-only)",
+            {
+                "fields": ("page_key",),
                 "classes": ("collapse",),
             },
         ),

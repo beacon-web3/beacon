@@ -90,3 +90,4 @@ easy to scan while preserving implementation history.
 | 0016 | [Recommendation lifecycle data model](completed/0016-recommendation-lifecycle-data-model.md) | Completed |
 | 0017 | [Lead developer agent](completed/0017-lead-developer-design.md) | Completed |
 | 0022 | [MVP curator stake and support custody program](completed/0022-mvp-curator-stake-and-support-program.md) | Completed |
+| 0023 | [Recommendation page key and backend Solana hints](completed/0023-recommendation-page-key-and-solana-hints.md) | Completed |

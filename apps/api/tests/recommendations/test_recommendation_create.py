@@ -35,11 +35,37 @@ class TestRecommendationCreate:
         response = client.post(LIST_URL, self._valid_payload())
 
         assert response.status_code == 201
-        assert set(response.data) == {"recommendation"}
+        assert set(response.data) == {"recommendation", "solana_hints"}
         rec = response.data["recommendation"]
         assert rec["status"] == "INACTIVE"
         assert rec["creator"]["username"] == creator.username
-        assert Recommendation.objects.get(pk=rec["id"]).creator == creator
+        stored = Recommendation.objects.get(pk=rec["id"])
+        assert stored.creator == creator
+        assert rec["page_key"] == stored.page_key
+        hints = response.data["solana_hints"]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "initialize_recommendation"
+        assert hints["page_key"] == rec["page_key"]
+        assert "amount_lamports" not in hints
+        assert set(hints["pda_seeds"]) == {
+            "recommendation_state",
+            "support_ledger",
+            "stake_vault",
+            "support_vault",
+        }
+
+    def test_create_rejects_client_page_key(self):
+        creator = AccountFactory()
+        client = APIClient()
+        client.force_authenticate(user=creator)
+
+        response = client.post(
+            LIST_URL, self._valid_payload(page_key="a" * 64), format="json"
+        )
+
+        assert response.status_code == 400
+        assert "page_key" in response.data
+        assert Recommendation.objects.count() == 0
 
     def test_create_normalizes_title_and_author(self):
         creator = AccountFactory()
@@ -182,6 +208,19 @@ class TestRecommendationUpdate:
         assert rec.title == "Updated Title"
         assert rec.title_normalized == "updated title"
         assert rec.description == "New blurb."
+
+    def test_update_rejects_client_page_key(self):
+        rec = RecommendationFactory()
+        original_key = rec.page_key
+        client = APIClient()
+        client.force_authenticate(user=rec.creator)
+
+        response = client.patch(self._url(rec.id), {"page_key": "b" * 64})
+
+        assert response.status_code == 400
+        assert "page_key" in response.data
+        rec.refresh_from_db()
+        assert rec.page_key == original_key
 
     def test_update_metadata_only_ignores_status(self):
         rec = RecommendationFactory()

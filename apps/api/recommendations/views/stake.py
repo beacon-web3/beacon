@@ -22,11 +22,16 @@ from recommendations.serializers import (
     RecommenderParticipantSerializer,
     StakeAddSerializer,
 )
+from recommendations.solana import (
+    MissingWalletError,
+    require_wallet_address,
+    top_up_hints,
+    withdraw_hints,
+)
 from recommendations.throttles import (
     RecommendationReadThrottle,
     RecommendationStakeThrottle,
 )
-from recommendations.views.core import activation_hints
 
 
 class StakeBaseView(APIView):
@@ -78,6 +83,17 @@ class StakeBaseView(APIView):
                     status=400,
                 )
             reclaimed_amount = participant.locked_amount_lamports
+            try:
+                require_wallet_address(request.user)
+            except MissingWalletError:
+                return Response(
+                    {
+                        "detail": _(
+                            "Link a Solana wallet to your account before this action."
+                        )
+                    },
+                    status=400,
+                )
             now = timezone.now()
             participant.locked_amount_lamports = 0
             participant.reclaimed_at = now
@@ -105,7 +121,7 @@ class StakeBaseView(APIView):
                     "recommender_participant": RecommenderParticipantSerializer(
                         participant
                     ).data,
-                    "solana_hints": activation_hints(
+                    "solana_hints": withdraw_hints(
                         recommendation, reclaimed_amount, request.user
                     ),
                 }
@@ -141,6 +157,17 @@ class StakeBaseView(APIView):
             )
             serializer.is_valid(raise_exception=True)
             amount_lamports = serializer.validated_data["amount_lamports"]
+            try:
+                require_wallet_address(request.user)
+            except MissingWalletError:
+                return Response(
+                    {
+                        "detail": _(
+                            "Link a Solana wallet to your account before this action."
+                        )
+                    },
+                    status=400,
+                )
             participant.locked_amount_lamports += amount_lamports
             participant.last_stake_change_at = timezone.now()
             participant.save(
@@ -157,7 +184,7 @@ class StakeBaseView(APIView):
                     "recommender_participant": RecommenderParticipantSerializer(
                         participant
                     ).data,
-                    "solana_hints": activation_hints(
+                    "solana_hints": top_up_hints(
                         recommendation, amount_lamports, request.user
                     ),
                 }

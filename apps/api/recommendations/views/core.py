@@ -1,7 +1,6 @@
 """Core recommendation views: create, list, update, detail.
 
-Also holds the shared Solana placeholder helpers and list-filter constants
-used by the other view modules.
+Also holds the list-filter constants used by the other view modules.
 """
 
 from django.db import IntegrityError, transaction
@@ -20,7 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.idempotency import IdempotencyKeyMixin
-from recommendations.models import SUPPORT_AMOUNT_LAMPORTS, Recommendation
+from recommendations.models import Recommendation
 from recommendations.pagination import RecommendationPagination
 from recommendations.serializers import (
     CreateRecommendationSerializer,
@@ -30,6 +29,7 @@ from recommendations.serializers import (
     RecommendationSummarySerializer,
     UpdateRecommendationSerializer,
 )
+from recommendations.solana import initialize_hints
 from recommendations.throttles import (
     RecommendationCreateThrottle,
     RecommendationReadThrottle,
@@ -88,38 +88,6 @@ LIST_FILTER_PARAMETERS = [
     OpenApiParameter(name="page", type=int, description="Page number."),
     OpenApiParameter(name="page_size", type=int, description="Page size (max 100)."),
 ]
-
-# The support amount (SUPPORT_AMOUNT_LAMPORTS) lives in recommendations.models;
-# the program ID is a placeholder until the Solana program is deployed.
-SOLANA_PROGRAM_ID = "BeaconRecommendationProgramPlaceholder01"
-
-
-def activation_hints(recommendation, amount_lamports, account):
-    """Return Solana hints for an activation (recommend/reactivate).
-
-    PDA seeds/addresses are placeholders: the client sends the stake
-    transaction to the Beacon program, which derives the real PDAs. The
-    wallet seed uses the account wallet address when present.
-    """
-    wallet = account.wallet_address or account.username
-    return {
-        "program_id": SOLANA_PROGRAM_ID,
-        "stake_account_pda": f"stake_{recommendation.id}_{wallet}",
-        "recommendation_account": f"rec_{recommendation.id}",
-        "amount_lamports": amount_lamports,
-        "pda_seeds": ["stake", str(recommendation.id), wallet],
-    }
-
-
-def support_hints(recommendation, supporter_number):
-    """Return Solana hints for a support transaction (quote + confirm)."""
-    return {
-        "program_id": SOLANA_PROGRAM_ID,
-        "support_account_pda": f"support_{recommendation.id}_{supporter_number}",
-        "recommendation_account": f"rec_{recommendation.id}",
-        "amount_lamports": SUPPORT_AMOUNT_LAMPORTS,
-        "pda_seeds": ["support", str(recommendation.id), str(supporter_number)],
-    }
 
 
 class RecommendationCreateView(APIView):
@@ -180,7 +148,10 @@ class RecommendationCreateView(APIView):
                 )
             raise
         return Response(
-            {"recommendation": RecommendationDetailSerializer(recommendation).data},
+            {
+                "recommendation": RecommendationDetailSerializer(recommendation).data,
+                "solana_hints": initialize_hints(recommendation),
+            },
             status=201,
         )
 

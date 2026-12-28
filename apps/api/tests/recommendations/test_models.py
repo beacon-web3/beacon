@@ -131,6 +131,36 @@ class TestRecommendation:
         rec = RecommendationFactory(creator=account)
         assert rec.recommendation_cycle_number == 0
 
+    def test_page_key_default_is_64_lowercase_hex(self, account):
+        rec = RecommendationFactory(creator=account)
+        assert len(rec.page_key) == 64
+        assert rec.page_key == rec.page_key.lower()
+        assert all(char in "0123456789abcdef" for char in rec.page_key)
+
+    def test_page_keys_are_unique_and_not_derived(self, account):
+        first = RecommendationFactory(creator=account, title="Dune")
+        second = RecommendationFactory(
+            creator=account, title="Dune", creator_names=first.creator_names
+        )
+        assert first.page_key != second.page_key
+        assert first.page_key != str(first.pk)
+        assert first.page_key != str(second.pk)
+
+    def test_page_key_null_is_rejected(self, account):
+        rec = RecommendationFactory(creator=account)
+        with transaction.atomic():
+            with pytest.raises(IntegrityError):
+                Recommendation.objects.filter(pk=rec.pk).update(page_key=None)
+
+    def test_page_key_duplicate_is_rejected(self, account):
+        first = RecommendationFactory(creator=account)
+        second = RecommendationFactory(creator=account, title="Another")
+        with transaction.atomic():
+            with pytest.raises(IntegrityError):
+                Recommendation.objects.filter(pk=second.pk).update(
+                    page_key=first.page_key
+                )
+
     def test_creator_protect_on_delete(self, account):
         RecommendationFactory(creator=account)
         with transaction.atomic():

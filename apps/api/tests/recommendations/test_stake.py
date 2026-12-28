@@ -97,9 +97,39 @@ class TestStakeAdd:
         assert rec.recommendation_cycle_number == 1
         assert rec.current_recommender == user
         hints = response.data["solana_hints"]
-        assert hints["program_id"]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "top_up_stake"
+        assert hints["page_key"] == rec.page_key
         assert hints["amount_lamports"] == MIN_TOP_UP
-        assert hints["pda_seeds"] == ["stake", str(rec.id), user.username]
+        assert hints["pda_seeds"]["stake_position"] == [
+            {"encoding": "ascii", "value": "stake"},
+            {"encoding": "hex", "value": rec.page_key},
+            {"encoding": "base58", "value": user.wallet_address},
+        ]
+
+    def test_top_up_requires_linked_wallet(self):
+        user = AccountFactory(wallet_address=None)
+        rec = RecommendationFactory(
+            status="ACTIVE",
+            recommendation_cycle_number=1,
+            current_recommender=user,
+        )
+        participant = RecommenderParticipantFactory(
+            account=user,
+            recommendation=rec,
+            is_active=True,
+            locked_amount_lamports=MIN_ACTIVATION_STAKE,
+        )
+        client = self._authed_client(user)
+
+        response = client.post(
+            self._url(rec.id), {"amount_lamports": MIN_TOP_UP}, format="json"
+        )
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        participant.refresh_from_db()
+        assert participant.locked_amount_lamports == MIN_ACTIVATION_STAKE
 
     def test_rejects_top_up_on_inactive_position(self):
         user = AccountFactory()
@@ -218,6 +248,26 @@ class TestStakeReclaim:
         assert response.status_code == 400
         assert response.data["detail"]
 
+    def test_reclaim_requires_linked_wallet(self):
+        user = AccountFactory(wallet_address=None)
+        rec = RecommendationFactory()
+        participant = RecommenderParticipantFactory(
+            account=user,
+            recommendation=rec,
+            is_active=True,
+            locked_amount_lamports=500_000_000,
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        response = client.delete(self._url(rec.id))
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        participant.refresh_from_db()
+        assert participant.locked_amount_lamports == 500_000_000
+        assert participant.is_active is True
+
     def test_rejects_when_position_is_not_active(self):
         user = AccountFactory()
         rec = RecommendationFactory()
@@ -253,7 +303,15 @@ class TestStakeReclaim:
             "recommender_participant",
             "solana_hints",
         }
-        assert response.data["solana_hints"]["program_id"]
+        hints = response.data["solana_hints"]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "withdraw_stake"
+        assert hints["page_key"] == rec.page_key
+        assert hints["amount_lamports"] == 500_000_000
+        assert hints["pda_seeds"]["stake_position"][2] == {
+            "encoding": "base58",
+            "value": user.wallet_address,
+        }
         participant.refresh_from_db()
         # Reclaim never leaves a dust balance (0 or >= 0.2 SOL only).
         assert participant.locked_amount_lamports == 0

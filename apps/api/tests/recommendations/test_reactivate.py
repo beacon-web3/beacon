@@ -69,9 +69,31 @@ class TestReactivate:
         )
         assert response.data["recommendation"]["activated_at"] is not None
         assert response.data["recommendation"]["deactivated_at"] is None
-        assert response.data["solana_hints"]["program_id"]
+        hints = response.data["solana_hints"]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "activate_recommendation"
+        assert hints["page_key"] == rec.page_key
+        assert hints["amount_lamports"] == MIN_ACTIVATION_STAKE_LAMPORTS
+        assert hints["pda_seeds"]["stake_position"][2] == {
+            "encoding": "base58",
+            "value": recommender.wallet_address,
+        }
         # Previous recommender is no longer the current one.
         assert previous != recommender
+
+    def test_reactivate_requires_linked_wallet(self):
+        rec, _ = self._seed_reactivatable()
+        user = AccountFactory(wallet_address=None)
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        response = client.post(self._url(rec.id), {}, format="json")
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        assert not RecommenderParticipant.objects.filter(
+            recommendation=rec, account=user
+        ).exists()
 
     def test_reactivate_rejects_already_active(self):
         rec, _ = self._seed_reactivatable(status="ACTIVE")

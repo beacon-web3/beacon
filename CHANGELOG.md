@@ -43,6 +43,23 @@ Changelog. Use date-based entries until formal versioning starts.
     near the bottom of the page and its foreground image were removed.
   - The prototypes are kept in `prototypes/beacon-scene/`.
 
+- Recommendation page keys and backend Solana hints (plan 0023, decisions 0027
+  and 0028):
+  - Added a stored unique random `Recommendation.page_key` (32 bytes as 64
+    lowercase hex characters, migration 0006 with backfill for existing rows).
+    Detail responses expose it read-only; create and update reject client
+    values, and summary responses omit it.
+  - Replaced the placeholder program ID and fake address hints with the
+    deployed devnet program `68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze`
+    and seed lists that match the program PDA seeds for
+    `initialize_recommendation`, `activate_recommendation`, `top_up_stake`,
+    `withdraw_stake`, and `support_recommendation`. Each seed entry declares
+    its `ascii`, `hex`, or `base58` encoding.
+  - Recommendation create now returns initialization `solana_hints`; stake
+    top-up and reclaim return `top_up_stake` and `withdraw_stake` hints.
+  - All Solana action endpoints (recommend, reactivate, stake top-up, stake
+    reclaim, support prepare, support confirm) now require a linked wallet
+    address and return `400` before any database change when it is missing.
 - MVP curator stake and support custody program (plan 0022, decisions 0027 and
   0028) in `apps/contracts/programs/beacon`:
   - Replaced the `ping` placeholder with the `beacon` program: five PDA

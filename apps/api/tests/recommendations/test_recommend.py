@@ -55,9 +55,42 @@ class TestRecommend:
         assert response.data["recommendation"]["activated_at"] is not None
         assert response.data["recommendation"]["deactivated_at"] is None
         hints = response.data["solana_hints"]
-        assert hints["program_id"]
-        assert hints["pda_seeds"] == ["stake", str(rec.id), rec.creator.username]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "activate_recommendation"
+        assert hints["page_key"] == rec.page_key
         assert hints["amount_lamports"] == MIN_ACTIVATION_STAKE_LAMPORTS
+        assert hints["pda_seeds"] == {
+            "recommendation_state": [
+                {"encoding": "ascii", "value": "recommendation"},
+                {"encoding": "hex", "value": rec.page_key},
+            ],
+            "stake_position": [
+                {"encoding": "ascii", "value": "stake"},
+                {"encoding": "hex", "value": rec.page_key},
+                {
+                    "encoding": "base58",
+                    "value": rec.creator.wallet_address,
+                },
+            ],
+            "stake_vault": [
+                {"encoding": "ascii", "value": "stake_vault"},
+                {"encoding": "hex", "value": rec.page_key},
+            ],
+        }
+
+    def test_recommend_requires_linked_wallet(self):
+        rec = RecommendationFactory()
+        user = AccountFactory(wallet_address=None)
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        response = client.post(self._url(rec.id), {}, format="json")
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        assert RecommenderParticipant.objects.count() == 0
+        rec.refresh_from_db()
+        assert rec.status == "INACTIVE"
 
     def test_recommend_accepts_explicit_amount(self):
         rec = RecommendationFactory()

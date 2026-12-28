@@ -361,3 +361,63 @@ Rates are configured per scope in `settings.RECOMMENDATION_THROTTLE_RATES`
 | recommendation_follow | 10/min |
 | recommendation_duplicate | 5/min |
 | recommendation_read | 60/min |
+
+### Recommendation page key and Solana hints
+
+Each recommendation stores a random 32-byte `page_key` as 64 lowercase hex
+characters. The backend generates it once at creation and never derives it from
+metadata or the database id. Authenticated detail responses include `page_key`
+as a read-only field; summary responses do not. Client create and update
+payloads that include `page_key` are rejected with `400`.
+
+Endpoints that return `solana_hints` require a linked wallet address on the
+account. These are recommendation create, recommend, reactivate, stake top-up,
+stake reclaim, support prepare, and support confirm. A missing linked wallet
+returns `400` with a `detail` message before any database change.
+
+Hint responses use the deployed devnet program ID
+`68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze`:
+
+```json
+{
+  "program_id": "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze",
+  "instruction": "activate_recommendation",
+  "page_key": "<64 lowercase hex characters>",
+  "amount_lamports": 200000000,
+  "pda_seeds": {
+    "recommendation_state": [
+      {"encoding": "ascii", "value": "recommendation"},
+      {"encoding": "hex", "value": "<page_key>"}
+    ],
+    "stake_vault": [
+      {"encoding": "ascii", "value": "stake_vault"},
+      {"encoding": "hex", "value": "<page_key>"}
+    ],
+    "stake_position": [
+      {"encoding": "ascii", "value": "stake"},
+      {"encoding": "hex", "value": "<page_key>"},
+      {"encoding": "base58", "value": "<linked wallet address>"}
+    ]
+  }
+}
+```
+
+Seed entries state their encoding: `ascii` values are literal bytes, `hex`
+values decode to the 32-byte `page_key`, and `base58` values decode to the
+32-byte wallet public key. Clients derive PDAs from these seed lists. The client
+must sign with the linked wallet address because the `stake_position` seed uses
+it.
+
+Instruction mapping:
+
+| Action | Instruction | `pda_seeds` accounts | `amount_lamports` |
+|--------|-------------|----------------------|-------------------|
+| Recommendation create | `initialize_recommendation` | `recommendation_state`, `support_ledger`, `stake_vault`, `support_vault` | Omitted |
+| Recommend, reactivate | `activate_recommendation` | `recommendation_state`, `stake_position`, `stake_vault` | Activation amount |
+| Stake top-up | `top_up_stake` | `recommendation_state`, `stake_position`, `stake_vault` | Top-up amount |
+| Stake reclaim | `withdraw_stake` | `recommendation_state`, `stake_position`, `stake_vault` | Reclaimed amount |
+| Support prepare, confirm | `support_recommendation` | `recommendation_state`, `support_ledger`, `support_vault` | Fixed `10000000` (display only) |
+
+`support_recommendation` takes no amount argument in the program, so its
+`amount_lamports` is display only. Hints do not include stake lock state; clients
+read `StakePosition.unlock_at` on-chain before `withdraw_stake`.

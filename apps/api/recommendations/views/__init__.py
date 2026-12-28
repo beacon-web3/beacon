@@ -23,13 +23,10 @@ from recommendations.views.core import (
     LIST_FILTER_PARAMETERS,
     ORDERING_CHOICES,
     SEARCH_MIN_LENGTH,
-    SOLANA_PROGRAM_ID,
     RecommendationCreateView,
     RecommendationDetailView,
     RecommendationListView,
     RecommendationUpdateView,
-    activation_hints,
-    support_hints,
 )
 from recommendations.views.duplicates import (
     DuplicateReportBaseView,
@@ -52,7 +49,6 @@ __all__ = [
     "LIST_FILTER_PARAMETERS",
     "ORDERING_CHOICES",
     "SEARCH_MIN_LENGTH",
-    "SOLANA_PROGRAM_ID",
     "AccountBadgeListView",
     "ActivationBaseView",
     "BookmarkToggleView",
@@ -76,6 +72,4 @@ __all__ = [
     "SupportListView",
     "SupportView",
     "UserBookmarksView",
-    "activation_hints",
-    "support_hints",
 ]

@@ -26,11 +26,15 @@ from recommendations.serializers import (
     SupportPrepareEnvelopeSerializer,
     SupportReadSerializer,
 )
+from recommendations.solana import (
+    MissingWalletError,
+    require_wallet_address,
+    support_hints,
+)
 from recommendations.throttles import (
     RecommendationReadThrottle,
     RecommendationSupportThrottle,
 )
-from recommendations.views.core import support_hints
 
 
 class SupportView(APIView):
@@ -62,6 +66,17 @@ class SupportView(APIView):
     )
     def post(self, request, id):
         recommendation = get_object_or_404(Recommendation, id=id)
+        try:
+            require_wallet_address(request.user)
+        except MissingWalletError:
+            return Response(
+                {
+                    "detail": _(
+                        "Link a Solana wallet to your account before this action."
+                    )
+                },
+                status=400,
+            )
         if Support.objects.filter(
             supporter=request.user, recommendation=recommendation
         ).exists():
@@ -84,7 +99,7 @@ class SupportView(APIView):
                             recommendation.recommendation_cycle_number
                         ),
                     },
-                    "solana_hints": support_hints(recommendation, supporter_number),
+                    "solana_hints": support_hints(recommendation),
                 }
             ).data
         )
@@ -100,6 +115,17 @@ class SupportConfirmBaseView(APIView):
             recommendation = get_object_or_404(
                 Recommendation.objects.select_for_update(), id=id
             )
+            try:
+                require_wallet_address(request.user)
+            except MissingWalletError:
+                return Response(
+                    {
+                        "detail": _(
+                            "Link a Solana wallet to your account before this action."
+                        )
+                    },
+                    status=400,
+                )
             if Support.objects.filter(
                 supporter=request.user, recommendation=recommendation
             ).exists():
@@ -170,9 +196,7 @@ class SupportConfirmBaseView(APIView):
             SupportEnvelopeSerializer(
                 instance={
                     "support": support,
-                    "solana_hints": support_hints(
-                        recommendation, support.supporter_number
-                    ),
+                    "solana_hints": support_hints(recommendation),
                 }
             ).data,
             status=201,

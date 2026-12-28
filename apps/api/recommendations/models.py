@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -7,6 +9,15 @@ from django.db.models.functions import Lower
 # Single source for the fixed support amount (0.01 SOL in lamports) per the
 # product spec; used by the model default, CHECK constraint, API layer, and tests.
 SUPPORT_AMOUNT_LAMPORTS = 10_000_000
+
+
+def generate_page_key() -> str:
+    """Return a random 32-byte page key as 64 lowercase hex characters.
+
+    Per ADR 0027 this binds a recommendation page to its on-chain PDAs and is
+    never derived from metadata or the database id.
+    """
+    return secrets.token_hex(32)
 
 
 class ContentType(models.TextChoices):
@@ -132,6 +143,11 @@ class Recommendation(models.Model):
     deactivated_at = models.DateTimeField(null=True, blank=True)
     last_support_at = models.DateTimeField(null=True, blank=True)
     support_count = models.PositiveIntegerField(default=0)
+    # Stored on-chain namespace key (ADR 0027): 32 random bytes as 64 lowercase
+    # hex characters. Generated once at creation and never updated.
+    page_key = models.CharField(
+        max_length=64, unique=True, default=generate_page_key, editable=False
+    )
     on_chain_program_account = models.CharField(max_length=64, blank=True, null=True)
     on_chain_recommendation_seed = models.CharField(
         max_length=64, blank=True, null=True

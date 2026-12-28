@@ -13,6 +13,7 @@ from recommendations.models import (
     RecommenderParticipant,
     ReputationEvent,
     Support,
+    generate_page_key,
 )
 
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -23,6 +24,18 @@ def _base58_signature(n: int) -> str:
     return "".join(BASE58[(n // (58**i)) % 58] for i in range(88))
 
 
+def _base58_address(n: int) -> str:
+    """Return a deterministic valid Solana address (32 bytes, base58)."""
+    raw = (n + 1).to_bytes(32, "big")
+    leading_zeros = len(raw) - len(raw.lstrip(b"\x00"))
+    number = int.from_bytes(raw, "big")
+    chars = ""
+    while number:
+        number, remainder = divmod(number, 58)
+        chars = BASE58[remainder] + chars
+    return "1" * leading_zeros + chars
+
+
 class AccountFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Account
@@ -31,6 +44,7 @@ class AccountFactory(factory.django.DjangoModelFactory):
     username = factory.Sequence(lambda n: f"user{n}")
     display_name = factory.Sequence(lambda n: f"User {n}")
     is_active = True
+    wallet_address = factory.Sequence(_base58_address)
 
     @factory.post_generation
     def password(self, create, extracted, **kwargs):
@@ -65,6 +79,7 @@ class RecommendationFactory(factory.django.DjangoModelFactory):
     creator_names_normalized = factory.LazyAttribute(lambda o: o.creator_names.lower())
     status = Recommendation.Status.INACTIVE
     is_canonical = False
+    page_key = factory.LazyFunction(generate_page_key)
 
 
 class DuplicateReportFactory(factory.django.DjangoModelFactory):

@@ -73,6 +73,7 @@ class TestRecommendationSummarySerializer:
         data = RecommendationSummarySerializer(rec).data
         for excluded in (
             "current_recommender",
+            "page_key",
             "on_chain_program_account",
             "on_chain_recommendation_seed",
             "duplicate_risk_status",
@@ -100,6 +101,15 @@ class TestRecommendationDetailSerializer:
         data = RecommendationDetailSerializer(rec).data
         assert set(data["creator"]) == {"username", "display_name", "avatar_url"}
         assert data["creator"]["username"] == rec.creator.username
+
+    def test_page_key_is_read_only_detail_field(self):
+        rec = RecommendationFactory()
+        data = RecommendationDetailSerializer(rec).data
+        assert data["page_key"] == rec.page_key
+        assert len(data["page_key"]) == 64
+        assert "page_key" in RecommendationDetailSerializer._declared_fields or (
+            "page_key" in RecommendationDetailSerializer.Meta.read_only_fields
+        )
 
     def test_current_recommender_nested(self):
         recommender = AccountFactory()
@@ -263,6 +273,13 @@ class TestCreateRecommendationSerializer:
         )
         assert serializer.is_valid(), serializer.errors
 
+    def test_rejects_client_page_key(self):
+        serializer = CreateRecommendationSerializer(
+            data=self.valid_data(page_key="a" * 64)
+        )
+        assert not serializer.is_valid()
+        assert "page_key" in serializer.errors
+
     def test_rejects_read_only_content_type_and_metadata(self):
         serializer = CreateRecommendationSerializer(
             data=self.valid_data(
@@ -375,6 +392,11 @@ class TestUpdateRecommendationSerializer:
         serializer = UpdateRecommendationSerializer(data={"metadata": {}})
         assert not serializer.is_valid()
         assert "metadata" in serializer.errors
+
+    def test_update_rejects_client_page_key(self):
+        serializer = UpdateRecommendationSerializer(data={"page_key": "a" * 64})
+        assert not serializer.is_valid()
+        assert "page_key" in serializer.errors
 
 
 class TestRecommendSerializer:
@@ -725,11 +747,18 @@ class TestEnvelopes:
     def test_solana_hints_fields(self):
         assert set(SolanaHintsSerializer().fields) == {
             "program_id",
-            "pda_seeds",
+            "instruction",
+            "page_key",
             "amount_lamports",
-            "recommendation_account",
-            "stake_account_pda",
-            "support_account_pda",
+            "pda_seeds",
+        }
+        pda_fields = SolanaHintsSerializer().fields["pda_seeds"].fields
+        assert set(pda_fields) == {
+            "recommendation_state",
+            "stake_vault",
+            "support_vault",
+            "stake_position",
+            "support_ledger",
         }
 
 

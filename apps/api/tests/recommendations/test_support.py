@@ -45,13 +45,40 @@ class TestSupportPrepare:
         assert quote["amount_lamports"] == SUPPORT_AMOUNT_LAMPORTS
         assert quote["recommendation_cycle_number"] == 3
         hints = response.data["solana_hints"]
-        assert hints["program_id"]
-        assert hints["pda_seeds"] == ["support", str(rec.id), "3"]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "support_recommendation"
+        assert hints["page_key"] == rec.page_key
         assert hints["amount_lamports"] == SUPPORT_AMOUNT_LAMPORTS
+        assert hints["pda_seeds"] == {
+            "recommendation_state": [
+                {"encoding": "ascii", "value": "recommendation"},
+                {"encoding": "hex", "value": rec.page_key},
+            ],
+            "support_ledger": [
+                {"encoding": "ascii", "value": "support_ledger"},
+                {"encoding": "hex", "value": rec.page_key},
+            ],
+            "support_vault": [
+                {"encoding": "ascii", "value": "support_vault"},
+                {"encoding": "hex", "value": rec.page_key},
+            ],
+        }
         # No database writes were performed.
         assert Support.objects.filter(recommendation=rec).count() == 2
         rec.refresh_from_db()
         assert rec.support_count == 0
+
+    def test_prepare_requires_linked_wallet(self):
+        rec = RecommendationFactory()
+        supporter = AccountFactory(wallet_address=None)
+        client = APIClient()
+        client.force_authenticate(user=supporter)
+
+        response = client.post(self._url(rec.id), {}, format="json")
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        assert Support.objects.filter(recommendation=rec).count() == 0
 
     def test_prepare_rejects_already_supporter(self):
         supporter = AccountFactory()
@@ -121,13 +148,26 @@ class TestSupportConfirm:
         assert support.on_chain_support_account == "1" * 64
         assert response.data["support"]["id"] == support.id
         hints = response.data["solana_hints"]
-        assert hints["program_id"]
-        assert hints["pda_seeds"] == [
-            "support",
-            str(rec.id),
-            str(support.supporter_number),
-        ]
+        assert hints["program_id"] == "68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze"
+        assert hints["instruction"] == "support_recommendation"
+        assert hints["page_key"] == rec.page_key
         assert hints["amount_lamports"] == SUPPORT_AMOUNT_LAMPORTS
+        assert hints["pda_seeds"]["support_ledger"] == [
+            {"encoding": "ascii", "value": "support_ledger"},
+            {"encoding": "hex", "value": rec.page_key},
+        ]
+
+    def test_confirm_requires_linked_wallet(self):
+        rec = RecommendationFactory()
+        supporter = AccountFactory(wallet_address=None)
+        client = APIClient()
+        client.force_authenticate(user=supporter)
+
+        response = self._post_confirm(client, rec.id)
+
+        assert response.status_code == 400
+        assert response.data["detail"]
+        assert Support.objects.filter(recommendation=rec).count() == 0
 
     def test_confirm_rejects_invalid_signature(self):
         rec = RecommendationFactory()

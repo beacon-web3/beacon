@@ -122,6 +122,7 @@ class CreateRecommendationSerializer(serializers.Serializer):
     episode_count = ReadOnlyRejectField(required=False)
     platform = ReadOnlyRejectField(required=False)
     edition_format = ReadOnlyRejectField(required=False)
+    page_key = ReadOnlyRejectField(required=False)
 
     def validate_categories(self, value):
         return _validate_categories(value, Recommendation.ContentType.BOOK)
@@ -184,6 +185,7 @@ class UpdateRecommendationSerializer(serializers.Serializer):
     episode_count = ReadOnlyRejectField(required=False)
     platform = ReadOnlyRejectField(required=False)
     edition_format = ReadOnlyRejectField(required=False)
+    page_key = ReadOnlyRejectField(required=False)
 
     def validate_categories(self, value):
         target = getattr(self.instance, "content_type", Recommendation.ContentType.BOOK)
@@ -387,6 +389,7 @@ class RecommendationDetailSerializer(serializers.ModelSerializer):
             "deactivated_at",
             "last_support_at",
             "support_count",
+            "page_key",
             "on_chain_program_account",
             "on_chain_recommendation_seed",
             "created_at",
@@ -420,6 +423,7 @@ class RecommendationDetailSerializer(serializers.ModelSerializer):
             "deactivated_at",
             "last_support_at",
             "support_count",
+            "page_key",
             "on_chain_program_account",
             "on_chain_recommendation_seed",
             "created_at",
@@ -537,13 +541,25 @@ class ProfileSerializer(serializers.ModelSerializer):
 # Envelope wrappers
 
 
+class PdaSeedSerializer(serializers.Serializer):
+    encoding = serializers.ChoiceField(choices=["ascii", "hex", "base58"])
+    value = serializers.CharField()
+
+
+class PdaSeedsSerializer(serializers.Serializer):
+    recommendation_state = PdaSeedSerializer(many=True, required=False)
+    stake_vault = PdaSeedSerializer(many=True, required=False)
+    support_vault = PdaSeedSerializer(many=True, required=False)
+    stake_position = PdaSeedSerializer(many=True, required=False)
+    support_ledger = PdaSeedSerializer(many=True, required=False)
+
+
 class SolanaHintsSerializer(serializers.Serializer):
     program_id = serializers.CharField()
-    pda_seeds = serializers.ListField(child=serializers.CharField())
+    instruction = serializers.CharField()
+    page_key = serializers.CharField()
     amount_lamports = serializers.IntegerField(required=False)
-    recommendation_account = serializers.CharField(required=False)
-    stake_account_pda = serializers.CharField(required=False)
-    support_account_pda = serializers.CharField(required=False)
+    pda_seeds = PdaSeedsSerializer()
 
 
 class RecommendationEnvelopeSerializer(serializers.Serializer):

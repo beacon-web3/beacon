@@ -18,8 +18,12 @@ from recommendations.serializers import (
     RecommenderParticipantSerializer,
     RecommendSerializer,
 )
+from recommendations.solana import (
+    MissingWalletError,
+    activation_hints,
+    require_wallet_address,
+)
 from recommendations.throttles import RecommendationActThrottle
-from recommendations.views.core import activation_hints
 
 
 class ActivationBaseView(APIView):
@@ -41,6 +45,17 @@ class ActivationBaseView(APIView):
             recommendation = get_object_or_404(
                 Recommendation.objects.select_for_update(), id=id
             )
+            try:
+                require_wallet_address(request.user)
+            except MissingWalletError:
+                return Response(
+                    {
+                        "detail": _(
+                            "Link a Solana wallet to your account before this action."
+                        )
+                    },
+                    status=400,
+                )
             if recommendation.status == Recommendation.Status.ACTIVE:
                 return Response(
                     {"detail": _("This recommendation is already active.")}, status=400
@@ -145,7 +160,9 @@ class ActivationBaseView(APIView):
         request=RecommendSerializer,
         responses={
             200: RecommendationEnvelopeSerializer,
-            400: OpenApiResponse(description="Already active or invalid input."),
+            400: OpenApiResponse(
+                description="Already active, invalid input, or no linked wallet."
+            ),
             403: OpenApiResponse(description="Not authenticated."),
             404: OpenApiResponse(description="Recommendation not found."),
             409: OpenApiResponse(description="Idempotency key already in use."),
@@ -172,7 +189,9 @@ class RecommendView(IdempotencyKeyMixin, ActivationBaseView):
         request=ReactivateSerializer,
         responses={
             200: RecommendationEnvelopeSerializer,
-            400: OpenApiResponse(description="Already active or invalid input."),
+            400: OpenApiResponse(
+                description="Already active, invalid input, or no linked wallet."
+            ),
             403: OpenApiResponse(description="Not authenticated."),
             404: OpenApiResponse(description="Recommendation not found."),
             409: OpenApiResponse(description="Idempotency key already in use."),
