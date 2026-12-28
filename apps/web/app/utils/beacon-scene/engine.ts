@@ -457,6 +457,7 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
   let fogFrontPx = new Uint32Array(fogFrontImg.data.buffer)
   const fogCycle = [0, 0]
   let grassRows: GrassRow[] = []
+  let turf: CanvasGradient | null = null
 
   // the beacon sits on the logo's star
   const beaconAt = { x: 0, y: 0, r: 20, k: 0.19 }
@@ -907,7 +908,13 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
   // =====================================================================
   function buildGrass() {
     const r = mulberry32(777)
-    const hu = Math.min(H, W * 1.1, 1000)
+    // On phones the field would otherwise be short, sparse hairlines: take the
+    // grass height from the screen height, and make blades wider and denser.
+    // Desktop (narrow = 0) is unchanged, and phones still draw far fewer blades.
+    const narrow = 1 - smooth(420, 1000, W)
+    const hu = Math.min(H, 1000, Math.max(W * 1.1, H * 0.6))
+    const wk = 1 + 0.7 * narrow
+    const dk = 1 - 0.32 * narrow
     const defs = [
       { density: 3.0, by: [0.955, 1.0], h: [0.045, 0.1], w: [1.2, 2.6], color: '#0b0614', tip: '#2a1c42', stalks: 0 },
       { density: 4.2, by: [0.975, 1.01], h: [0.06, 0.14], w: [1.6, 3.2], color: '#07040e', tip: '#1b1230', stalks: 0.02 },
@@ -915,14 +922,14 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     ] as const
     grassRows = defs.map((d) => {
       const blades: Blade[] = []
-      const n = Math.round(W / d.density)
+      const n = Math.round(W / (d.density * dk))
       for (let i = 0; i < n; i++) {
         const stalk = r() < d.stalks
         blades.push({
           x: r() * (W + 40) - 20,
           y: H * lerp(d.by[0], d.by[1], r()),
           h: hu * lerp(d.h[0], d.h[1], Math.pow(r(), 1.4)) * (stalk ? 1.35 : 1),
-          w: stalk ? 1.1 : lerp(d.w[0], d.w[1], r()),
+          w: (stalk ? 1.1 : lerp(d.w[0], d.w[1], r())) * wk,
           lean: (r() - 0.5) * 0.5,
           flex: 0.14 + r() * 0.22,
           p: r() * TAU,
@@ -940,11 +947,19 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
       fill.addColorStop(1, '#020104')
       return { blades, fill }
     })
+    // dark turf at the roots, so the fog never shows through between the bases
+    turf = ctx.createLinearGradient(0, H * 0.955, 0, H * 0.985)
+    turf.addColorStop(0, 'rgba(4,2,9,0)')
+    turf.addColorStop(1, '#040209')
   }
 
   function drawGrass(t: number, dt: number) {
     const gust = 0.55 + 0.45 * Math.sin(t * 0.21) * Math.sin(t * 0.57 + 1.0)
     const pr = 85 * S
+    if (turf) {
+      ctx.fillStyle = turf
+      ctx.fillRect(0, H * 0.955, W, H * 0.045)
+    }
     for (const row of grassRows) {
       ctx.beginPath()
       for (const b of row.blades) {
