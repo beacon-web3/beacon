@@ -2,7 +2,7 @@
 
 ## Status
 
-Approved
+Completed
 
 ## Linked Specs
 
@@ -597,23 +597,35 @@ the program address and IDL on devnet, and update the plan and changelog.
 
 Acceptance criteria:
 
-- [ ] `apps/contracts/README.md` describes the real program instructions,
+- [x] `apps/contracts/README.md` describes the real program instructions,
   accounts, program ID, devnet deployment, and out-of-scope payout rules; it
   uses `anchor program deploy` instead of the deprecated `anchor deploy`.
-- [ ] `CHANGELOG.md` records the program, account model, instructions, tests,
+- [x] `CHANGELOG.md` records the program, account model, instructions, tests,
   and devnet upgrade.
-- [ ] `NO_DNA=1 anchor build` and `NO_DNA=1 anchor test` pass after final edits.
-- [ ] Devnet upgrade succeeds and `solana program show <program-id> --url devnet`
+- [x] `NO_DNA=1 anchor build` and `cargo test` pass after final edits (local
+  LiteSVM run; `anchor test` deploys to devnet in this workspace).
+- [x] Devnet upgrade succeeds and `solana program show <program-id> --url devnet`
   confirms the program account and upgrade authority `Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw`.
-- [ ] Explorer link and deploy transaction signature are reported.
-- [ ] Plan status updates to `Completed` only after all tasks and verification
+- [x] Explorer link and deploy transaction signature are reported.
+- [x] Plan status updates to `Completed` only after all tasks and verification
   pass; `plans/README.md` is updated.
+
+Devnet deployment (2026-12-20):
+
+- Program ID: `68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze`
+  ([explorer](https://explorer.solana.com/address/68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze?cluster=devnet)).
+- Upgrade transaction:
+  `35NeYDsMibWRBgini5XdqST6PHkp5qPh14rysjXHGs6Dd926pC1ToJvw5fZiRKqMp6Wu4GPje9jniNcpcbzksYVw`.
+- Program data account: `9ivq6sJ7g1XK8UGSmaFQceTs5cEqkvPgSkZ2ixZfN6vp`.
+- Upgrade authority: `Evmo7znLU9hSZr9t2VrGVlaqV7bifxG7RKPSGvM3Tvqw`.
+- IDL metadata account: `59ePTM7NQnr1cMV9TTXxwzyV8y36qbq5JVFjHDQyGSEq`.
 
 Verification:
 
-- [ ] `NO_DNA=1 anchor build && NO_DNA=1 anchor test` in `apps/contracts/`.
-- [ ] `solana program show <program-id> --url devnet`.
-- [ ] `git diff --check` passes.
+- [x] `NO_DNA=1 anchor build && cargo test` in `apps/contracts/` (local LiteSVM
+  run; `anchor test` deploys to devnet in this workspace).
+- [x] `solana program show <program-id> --url devnet`.
+- [x] `git diff --check` passes.
 
 Files likely touched:
 
@@ -628,13 +640,13 @@ Estimated scope: Medium.
 
 ## Checkpoints
 
-- [ ] After Phase 1, the design decision is recorded and the program compiles
+- [x] After Phase 1, the design decision is recorded and the program compiles
   with the account model in place.
-- [ ] After Phase 2, stake activation, top-up, and withdrawal pass LiteSVM tests
+- [x] After Phase 2, stake activation, top-up, and withdrawal pass LiteSVM tests
   with vault accounting invariants.
-- [ ] After Phase 3, support contributions pass LiteSVM tests with sequential
+- [x] After Phase 3, support contributions pass LiteSVM tests with sequential
   numbering, hash chain, and backend-only duplicate protection.
-- [ ] Before completion, all tests, clippy, fmt, docs, changelog, and devnet
+- [x] Before completion, all tests, clippy, fmt, docs, changelog, and devnet
   verification pass.
 
 ## Risks And Mitigations

@@ -43,6 +43,26 @@ Changelog. Use date-based entries until formal versioning starts.
     near the bottom of the page and its foreground image were removed.
   - The prototypes are kept in `prototypes/beacon-scene/`.
 
+- MVP curator stake and support custody program (plan 0022, decisions 0027 and
+  0028) in `apps/contracts/programs/beacon`:
+  - Replaced the `ping` placeholder with the `beacon` program: five PDA
+    accounts per recommendation (`page_key` namespace), constants for the
+    `0.2 SOL` minimum stake, `0.05 SOL` minimum top-up, fixed `0.01 SOL`
+    support, 14-day lock, and 90-day inactivity window.
+  - Instructions: `initialize_recommendation`, `activate_recommendation`,
+    `top_up_stake`, `withdraw_stake`, and `support_recommendation`, with
+    anchor events for state changes and checked arithmetic.
+  - `SupportLedger` stores a support counter and a rolling SHA-256 hash chain
+    over supporters, supporter numbers, cycles, and amounts. The backend API
+    enforces one support per wallet; a repeated on-chain support is accepted.
+  - LiteSVM tests cover initialization, stake activation, top-up, withdrawal,
+    support records, and cross-instruction invariant and failure cases.
+  - Upgraded the devnet program
+    `68xyEu5roRphzUFiSv6C5LrgMPK74CHhXsX39j24TFze` under the existing wallet
+    and upgrade authority. Mainnet stays blocked, and `SupportVault` has no
+    release path on devnet.
+  - Updated `apps/contracts/README.md` with the instructions, accounts,
+    boundaries, and deploy commands.
 - Wallet connection and linking (plan 0021, decisions 0025 and 0026):
   - Registered `@vue-solana/nuxt` in `apps/web/nuxt.config.ts` with the
     `devnet` cluster default, overridable through

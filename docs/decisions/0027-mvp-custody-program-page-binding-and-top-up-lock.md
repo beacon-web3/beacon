@@ -136,4 +136,4 @@ For devnet implementation of plan 0022:
 - `docs/decisions/0011-hybrid-recommendation-lifecycle.md`
 - `docs/decisions/0015-minimum-recommender-stake-no-deposit-cap.md`
 - `docs/decisions/0017-recommender-stake-balance-and-top-up-minimums.md`
-- `plans/0022-mvp-curator-stake-and-support-program.md`
+- `plans/completed/0022-mvp-curator-stake-and-support-program.md`

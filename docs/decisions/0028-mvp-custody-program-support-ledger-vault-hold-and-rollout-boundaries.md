@@ -160,4 +160,4 @@ rotation, and the exact account layout for the gate.
 - `docs/decisions/0019-step-based-milestone-rewards.md`
 - `docs/decisions/0023-mvp-solana-event-monitoring-boundary.md`
 - `docs/decisions/0027-mvp-custody-program-page-binding-and-top-up-lock.md`
-- `plans/0022-mvp-curator-stake-and-support-program.md`
+- `plans/completed/0022-mvp-curator-stake-and-support-program.md`

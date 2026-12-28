@@ -64,7 +64,6 @@ Templates live in `plans/templates/`.
 | 0021 | [Wallet connection and linking](0021-wallet-connection-and-linking.md) | In Progress |
 | 0024 | [Firefly hero landing page](0024-firefly-hero-landing.md) | Completed |
 | 0025 | [Velvet and gold palette](0025-velvet-and-gold-palette.md) | Completed |
-| 0022 | [MVP curator stake and support custody program](0022-mvp-curator-stake-and-support-program.md) | Approved |
 
 ## Completed Plans
 
@@ -90,3 +89,4 @@ easy to scan while preserving implementation history.
 | 0015 | [MVP free hosting setup](completed/0015-mvp-free-hosting-setup.md) | Completed |
 | 0016 | [Recommendation lifecycle data model](completed/0016-recommendation-lifecycle-data-model.md) | Completed |
 | 0017 | [Lead developer agent](completed/0017-lead-developer-design.md) | Completed |
+| 0022 | [MVP curator stake and support custody program](completed/0022-mvp-curator-stake-and-support-program.md) | Completed |
