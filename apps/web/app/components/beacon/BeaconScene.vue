@@ -200,10 +200,16 @@ function showAbout(event: MouseEvent) {
 
 <style scoped>
 .beacon-scene {
-  --logo-top: 11svh;
   --logo-h: clamp(76px, 15svh, 150px);
   --name-gap: 1.75rem;
   --name-size: clamp(1.9rem, 4.4svh, 2.75rem);
+  /* the message, its gap and the buttons (set per breakpoint below) */
+  --copy-h: 6.375rem;
+  /* The logo, name, message and buttons sit as one group a little above the
+     middle of the screen (46% of the free space above it, 54% below). The
+     canvas reads the logo's position, so the star follows. */
+  --group-h: calc(var(--logo-h) + var(--name-gap) + var(--name-size) + 1.1rem + var(--copy-h));
+  --logo-top: max(5svh, calc((100svh - var(--group-h)) * 0.46));
   position: relative;
   height: 100vh;
   height: 100svh;
@@ -433,11 +439,19 @@ function showAbout(event: MouseEvent) {
   }
 }
 
+@media (min-width: 640px) and (max-width: 1023px) {
+  .beacon-scene {
+    --copy-h: 6.06rem;
+  }
+}
+
 @media (max-width: 639px) {
   .beacon-scene {
     --logo-h: clamp(64px, 11svh, 110px);
     --name-gap: 1.25rem;
     --name-size: 1.65rem;
+    /* two-line message and stacked buttons */
+    --copy-h: 10.05rem;
   }
 }
 

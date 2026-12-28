@@ -30,8 +30,9 @@ Changelog. Use date-based entries until formal versioning starts.
     the scene is scrolled past and then stays. Fireflies blink over a foggy night
     field, gather swarm by swarm into the star of the Beacon logo, and the
     star's light then writes the logo's B and reveals the name "Beacon"
-    under it, followed by the payoff line. The fog is drawn from layered,
-    slowly churning noise so it reads as drifting gas.
+    under it, followed by the payoff line. The fog is one continuous gas,
+    computed per pixel from slowly churning noise and carried by the air
+    simulation, so stirring it leaves soft eddies that mix back in.
   - When the scene is done, two buttons appear under the payoff line: "Join
     early access" (to sign-up) and "See what Beacon is", which scrolls to the
     section about Beacon.

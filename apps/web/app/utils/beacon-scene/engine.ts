@@ -160,25 +160,6 @@ interface Court extends Mover {
   dir: number
 }
 
-interface Puff {
-  kind: 'bank' | 'wisp'
-  front: boolean
-  x: number
-  y: number
-  hy: number
-  w: number
-  h: number
-  a: number
-  speed: number
-  resp: number
-  rot: number
-  rot0: number
-  sp: number
-  sp2: number
-  flip: boolean
-  seed: number
-}
-
 interface Blade {
   x: number
   y: number
@@ -227,10 +208,16 @@ function makeSprite(size: number, stops: [number, string][]) {
   return c
 }
 
-const FOG_RGB = '98,82,130'
-const FOG_K = 0.5 // fog renders at half resolution — it is all soft
+const FOG_RGB = [98, 82, 130] as const
+const FOG_HI = [128, 112, 162] as const // dense fog catches a little more moonlight
+const LIT_K = 0.5 // the lit-fog buffer renders at half resolution — it is all soft
+const FOG_TS = 256 // fog texture tile (texels); a power of two, so wrapping is a mask
+const FOG_PERIOD = 8 // s, how long a stirred patch takes to mix back into the rest
+const FOG_WIND = 7 // px/s at S = 1, the slow drift of the fog body
+const FOG_WIND_GROUND = 13 // px/s, the ground fog rolls a little faster
 
-// Gradient noise for the wisp textures (seeded, so every visit looks the same).
+// Periodic gradient noise: the lattice wraps every `period` cells, so the
+// fractal sums below tile seamlessly (seeded, so every visit looks the same).
 function makeNoise(seed: number) {
   const r = mulberry32(seed)
   const perm = new Uint8Array(512)
@@ -250,74 +237,86 @@ function makeNoise(seed: number) {
   }
   for (let i = 0; i < 256; i++) perm[i + 256] = perm[i]!
   const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
-  const dot = (h: number, x: number, y: number) => gx[h]! * x + gy[h]! * y
-  return (x: number, y: number) => {
+  const grad = (X: number, Y: number, x: number, y: number) => {
+    const h = perm[perm[X]! + Y]!
+    return gx[h]! * x + gy[h]! * y
+  }
+  return (x: number, y: number, period: number) => {
     const xi = Math.floor(x)
     const yi = Math.floor(y)
     const xf = x - xi
     const yf = y - yi
-    const X = xi & 255
-    const Y = yi & 255
-    const a = perm[perm[X]! + Y]!
-    const b = perm[perm[X + 1]! + Y]!
-    const c = perm[perm[X]! + Y + 1]!
-    const d = perm[perm[X + 1]! + Y + 1]!
+    const X0 = ((xi % period) + period) % period
+    const Y0 = ((yi % period) + period) % period
+    const X1 = (X0 + 1) % period
+    const Y1 = (Y0 + 1) % period
     const u = fade(xf)
     const v = fade(yf)
-    const x1 = lerp(dot(a, xf, yf), dot(b, xf - 1, yf), u)
-    const x2 = lerp(dot(c, xf, yf - 1), dot(d, xf - 1, yf - 1), u)
-    return lerp(x1, x2, v) // ~[-0.7, 0.7]
+    const x1 = lerp(grad(X0, Y0, xf, yf), grad(X1, Y0, xf - 1, yf), u)
+    const x2 = lerp(grad(X0, Y1, xf, yf - 1), grad(X1, Y1, xf - 1, yf - 1), u)
+    return lerp(x1, x2, v)
   }
 }
 
-// A wisp: domain-warped fractal noise, stretched into flat horizontal layers,
-// thresholded so it breaks into tendrils and thin patches, inside a soft,
-// irregular envelope. This is what makes the fog read as gas, not cotton.
-function makeWisp(seed: number) {
+// A seamless tile of domain-warped fractal noise — billowing, tendrilled
+// structure with no edges of its own. Values are rank-normalised to an even
+// 0..1 spread, so a density threshold reads directly as fog coverage.
+function makeFogTexture(seed: number) {
   const noise = makeNoise(seed)
-  const fbm = (x: number, y: number) => {
+  const base = 4
+  const fbm = (x: number, y: number, octaves: number) => {
     let v = 0
     let amp = 0.5
     let f = 1
-    for (let o = 0; o < 5; o++) {
-      v += amp * noise(x * f, y * f)
-      f *= 2.03
-      amp *= 0.5
+    for (let o = 0; o < octaves; o++) {
+      v += amp * noise(x * f, y * f, base * f)
+      f *= 2
+      amp *= 0.46
     }
     return v
   }
-  const w = 320
-  const h = 140
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const g = ctx2d(c)
-  const img = g.createImageData(w, h)
-  const [R, Gc, B] = FOG_RGB.split(',').map(Number) as [number, number, number]
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const u = x / w
-      const v = y / h
-      // texture units: low frequency across, high frequency down, so the
-      // noise becomes flat streaks
-      const px = u * 1.7 + seed * 1.7
-      const py = v * 3.1 + seed * 0.9
-      const qx = fbm(px, py)
-      const qy = fbm(px + 5.2, py + 1.3)
-      const n = fbm(px + 1.5 * qx, py + 0.7 * qy) + 0.5
-      // soft edge, made irregular by the warp so no two wisps share an outline
-      const rr = Math.hypot((u - 0.5) / 0.5, ((v - 0.5) / 0.5) * 1.05) + qx * 0.5
-      const env = smooth(1.0, 0.3, rr)
-      const dens = (0.18 + 0.82 * smooth(0.32, 0.84, n)) * env
-      const i = (y * w + x) * 4
-      img.data[i] = R
-      img.data[i + 1] = Gc
-      img.data[i + 2] = B
-      img.data[i + 3] = Math.round(255 * 0.75 * dens)
+  const n = FOG_TS * FOG_TS
+  const raw = new Float32Array(n)
+  for (let y = 0; y < FOG_TS; y++) {
+    for (let x = 0; x < FOG_TS; x++) {
+      const u = (x / FOG_TS) * base
+      const v = (y / FOG_TS) * base
+      const qx = fbm(u, v, 4)
+      const qy = fbm(u + 2.3, v + 1.1, 4)
+      raw[y * FOG_TS + x] = fbm(u + 0.8 * qx, v + 0.8 * qy, 5)
     }
   }
-  g.putImageData(img, 0, 0)
-  return c
+  const sorted = raw.slice().sort()
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const val = raw[i]!
+    let lo = 0
+    let hi = n - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (sorted[mid]! < val) lo = mid + 1
+      else hi = mid
+    }
+    out[i] = lo / (n - 1)
+  }
+  return out
+}
+
+// bilinear, wrapping sample of a fog texture at texel coordinates
+function texAt(T: Float32Array, x: number, y: number) {
+  const xi = Math.floor(x)
+  const yi = Math.floor(y)
+  const fx = x - xi
+  const fy = y - yi
+  const x0 = xi & (FOG_TS - 1)
+  const x1 = (xi + 1) & (FOG_TS - 1)
+  const y0 = (yi & (FOG_TS - 1)) * FOG_TS
+  const y1 = ((yi + 1) & (FOG_TS - 1)) * FOG_TS
+  const a = T[y0 + x0]!
+  const b = T[y0 + x1]!
+  const c = T[y1 + x0]!
+  const d = T[y1 + x1]!
+  return a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy
 }
 
 // ---- motion primitives ------------------------------------------------------
@@ -417,7 +416,8 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     poolGold: makeSprite(128, [[0, 'rgba(255,215,140,0.55)'], [0.45, 'rgba(255,190,110,0.14)'], [1, 'rgba(255,170,90,0)']]),
     starGlow: makeSprite(256, [[0, 'rgba(255,250,232,1)'], [0.06, 'rgba(255,236,190,0.75)'], [0.2, 'rgba(255,206,122,0.25)'], [0.5, 'rgba(255,190,100,0.06)'], [1, 'rgba(255,180,90,0)']])
   }
-  const WISPS = [11, 12, 13, 14, 15, 16].map(makeWisp)
+  const FOG_A = makeFogTexture(31)
+  const FOG_B = makeFogTexture(47)
 
   // ---- state ------------------------------------------------------------------
   let W = 0
@@ -447,7 +447,15 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
   // half-resolution buffer for fog lit by the swarms and the beacon
   const lit = document.createElement('canvas')
   const litx = ctx2d(lit)
-  let puffs: Puff[] = []
+  // the fog is computed per pixel into these low-resolution buffers
+  let FK = 0.25
+  let FW = 1
+  let FH = 1
+  let fogBackImg = new ImageData(1, 1)
+  let fogFrontImg = new ImageData(1, 1)
+  let fogBackPx = new Uint32Array(fogBackImg.data.buffer)
+  let fogFrontPx = new Uint32Array(fogFrontImg.data.buffer)
+  const fogCycle = [0, 0]
   let grassRows: GrassRow[] = []
 
   // the beacon sits on the logo's star
@@ -549,9 +557,9 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
   }
 
   // =====================================================================
-  // Fog: wisps carried by a small real-time air simulation. The cursor only
-  // stirs the air — fog is pushed along, curls into eddies behind it and
-  // slowly settles. Nothing is ever cleared away.
+  // Fog: one continuous gas carried by a small real-time air simulation. The
+  // cursor only stirs the air — the fog is pushed along, winds into eddies
+  // behind it and slowly mixes back in. Nothing is ever cleared away.
   // =====================================================================
   // a coarse stable-fluids grid (advection + pressure projection), which is
   // what turns a straight push into a pair of curling eddies
@@ -565,7 +573,14 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     v0: new Float32Array(0),
     p: new Float32Array(0),
     div: new Float32Array(0),
-    curl: new Float32Array(0)
+    curl: new Float32Array(0),
+    // the fog's flow map, in two phases (see updateFog)
+    dax: new Float32Array(0),
+    day: new Float32Array(0),
+    dbx: new Float32Array(0),
+    dby: new Float32Array(0),
+    tx: new Float32Array(0),
+    ty: new Float32Array(0)
   }
   const IX = (i: number, j: number) => i + j * AIR.nx
   let airMovers: AirMover[] = []
@@ -582,6 +597,12 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     AIR.p = new Float32Array(n)
     AIR.div = new Float32Array(n)
     AIR.curl = new Float32Array(n)
+    AIR.dax = new Float32Array(n)
+    AIR.day = new Float32Array(n)
+    AIR.dbx = new Float32Array(n)
+    AIR.dby = new Float32Array(n)
+    AIR.tx = new Float32Array(n)
+    AIR.ty = new Float32Array(n)
   }
 
   function airSample(arr: Float32Array, x: number, y: number) {
@@ -635,7 +656,8 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     if (mode === 'playing') {
       for (const m of airMovers) stir(m.x, m.y, m.x, m.y, m.vx, m.vy, Math.max(1.5 * cs, m.r), 0.35, dt)
     }
-    // advect the air by itself (semi-Lagrangian)
+    // advect the air by itself (semi-Lagrangian); eddies drift off on the breeze
+    const wind = FOG_WIND * S
     let u = AIR.u
     let v = AIR.v
     const u0 = AIR.u0
@@ -643,7 +665,7 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     for (let j = 1; j < ny - 1; j++) {
       for (let i = 1; i < nx - 1; i++) {
         const id = IX(i, j)
-        const x = (i - 0.5) * cs - u[id]! * dt
+        const x = (i - 0.5) * cs - (u[id]! + wind) * dt
         const y = (j - 0.5) * cs - v[id]! * dt
         u0[id] = airSample(u, x, y)
         v0[id] = airSample(v, x, y)
@@ -662,7 +684,7 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
         curl[IX(i, j)] = (((v[IX(i + 1, j)]! - v[IX(i - 1, j)]!) - (u[IX(i, j + 1)]! - u[IX(i, j - 1)]!)) * 0.5) / cs
       }
     }
-    const eps = 0.9 * cs
+    const eps = 0.6 * cs
     for (let j = 2; j < ny - 2; j++) {
       for (let i = 2; i < nx - 2; i++) {
         const gx = (Math.abs(curl[IX(i + 1, j)]!) - Math.abs(curl[IX(i - 1, j)]!)) * 0.5
@@ -710,116 +732,174 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
       u[IX(nx - 1, j)] = 0
       v[IX(nx - 1, j)] = 0
     }
+    // carry the fog's flow map along with the air: each cell remembers how far
+    // the moving air has pushed the fog that is now there
+    const lim = 2.5 * cs
+    const { tx, ty } = AIR
+    for (const [dx, dy] of [[AIR.dax, AIR.day], [AIR.dbx, AIR.dby]] as const) {
+      for (let j = 1; j < ny - 1; j++) {
+        for (let i = 1; i < nx - 1; i++) {
+          const id = IX(i, j)
+          const x = (i - 0.5) * cs - (u[id]! + wind) * dt
+          const y = (j - 0.5) * cs - v[id]! * dt
+          let ex = airSample(dx, x, y) + u[id]! * dt
+          let ey = airSample(dy, x, y) + v[id]! * dt
+          const m = Math.hypot(ex, ey)
+          if (m > lim) {
+            ex *= lim / m
+            ey *= lim / m
+          }
+          tx[id] = ex
+          ty[id] = ey
+        }
+      }
+      dx.set(tx)
+      dy.set(ty)
+    }
   }
 
   function buildFog() {
-    const r = mulberry32(99)
-    puffs = []
-    // broad banks give the fog its body; smaller wisps carry the detail the
-    // air currents visibly push around and twist
-    const nBank = Math.round(clamp(W / 60, 8, 32))
-    const nWisp = Math.round(clamp(W / 5.5, 70, 320))
-    const nFront = Math.round(clamp(W / 14, 30, 120))
-    const add = (kind: Puff['kind'], front: boolean) => {
-      let y: number
-      let w: number
-      let a: number
-      let speed: number
-      if (kind === 'bank') {
-        y = H * lerp(0.0, 0.85, Math.pow(r(), 0.75))
-        w = W * lerp(0.3, 0.6, r()) + 160
-        a = lerp(0.1, 0.26, r()) * lerp(0.4, 1, smooth(0.05, 0.8, y / H))
-        speed = lerp(2, 6, r())
-      } else if (!front) {
-        y = H * lerp(0.05, 0.9, Math.pow(r(), 0.7))
-        w = lerp(70, 220, Math.pow(r(), 1.4)) * S
-        a = lerp(0.16, 0.4, r()) * lerp(0.35, 1, smooth(0.1, 0.78, y / H))
-        speed = lerp(3, 8, r())
-      } else {
-        y = H * lerp(0.62, 0.98, r())
-        w = lerp(80, 240, Math.pow(r(), 1.3)) * S
-        a = lerp(0.2, 0.42, r())
-        speed = lerp(8, 14, r())
-      }
-      const rot0 = (r() - 0.5) * 0.3
-      puffs.push({
-        kind,
-        front,
-        x: r() * (W + w) - w / 2,
-        y,
-        hy: y,
-        w,
-        h: w * lerp(0.3, 0.45, r()),
-        a,
-        speed,
-        resp: kind === 'bank' ? 0.3 : lerp(0.8, 1.1, r()),
-        rot: rot0,
-        rot0,
-        sp: (r() * WISPS.length) | 0,
-        sp2: (r() * WISPS.length) | 0,
-        flip: r() < 0.5,
-        seed: r() * TAU
-      })
+    // about 90k fog pixels whatever the screen; the gas is soft, so upscaling
+    // it costs nothing visible
+    FK = clamp(Math.sqrt(90000 / Math.max(1, W * H)), 0.18, 0.4)
+    FW = Math.max(1, Math.round(W * FK))
+    FH = Math.max(1, Math.round(H * FK))
+    for (const c of [fogBack, fogFront]) {
+      c.width = FW
+      c.height = FH
     }
-    for (let i = 0; i < nBank; i++) add('bank', false)
-    for (let i = 0; i < nWisp; i++) add('wisp', false)
-    for (let i = 0; i < nFront; i++) add('wisp', true)
-    for (const c of [fogBack, fogFront, lit]) {
-      c.width = Math.max(1, Math.round(W * FOG_K))
-      c.height = Math.max(1, Math.round(H * FOG_K))
-    }
+    lit.width = Math.max(1, Math.round(W * LIT_K))
+    lit.height = Math.max(1, Math.round(H * LIT_K))
+    fogBackImg = new ImageData(FW, FH)
+    fogFrontImg = new ImageData(FW, FH)
+    fogBackPx = new Uint32Array(fogBackImg.data.buffer)
+    fogFrontPx = new Uint32Array(fogFrontImg.data.buffer)
     buildAir()
   }
 
   function updateFog(t: number, dt: number) {
     airStep(Math.min(dt, 1 / 30))
-    for (const p of puffs) {
-      const wind = p.speed * S * (0.75 + 0.25 * Math.sin(t * 0.07 + p.seed))
-      const au = airSample(AIR.u, p.x, p.y)
-      const av = airSample(AIR.v, p.x, p.y)
-      p.x += (wind + au * p.resp) * dt
-      p.y += av * p.resp * dt
-      // eddies twist the wisps; they straighten out again as the air calms
-      p.rot += airSample(AIR.curl, p.x, p.y) * p.resp * dt * 0.35
-      p.rot = clamp(p.rot, p.rot0 - 0.85, p.rot0 + 0.85)
-      p.rot += (p.rot0 - p.rot) * damp(0.3, dt)
-      p.y += (p.hy - p.y) * damp(0.08, dt)
-      if (p.x - p.w / 2 > W) p.x -= W + p.w
-      else if (p.x + p.w / 2 < 0) p.x += W + p.w
-    }
     pointer.sx = pointer.x
     pointer.sy = pointer.y
     const pk = Math.exp(-6 * dt)
     pointer.vx *= pk
     pointer.vy *= pk
 
-    renderFogLayer(fogBackX, fogBack, false, t)
-    renderFogLayer(fogFrontX, fogFront, true, t)
+    // Flow-map phases: each one accumulates the air's push from zero and is
+    // reset in turn while its weight is zero. Crossfading them means a stirred
+    // patch dissolves back into the fog — it mixes, it never springs back.
+    const ph = t / FOG_PERIOD
+    const ca = Math.floor(ph)
+    const cb = Math.floor(ph + 0.5)
+    if (ca !== fogCycle[0]) {
+      AIR.dax.fill(0)
+      AIR.day.fill(0)
+      fogCycle[0] = ca
+    }
+    if (cb !== fogCycle[1]) {
+      AIR.dbx.fill(0)
+      AIR.dby.fill(0)
+      fogCycle[1] = cb
+    }
+    renderFog(t, 1 - Math.abs(1 - 2 * (ph - ca)))
   }
 
-  function renderFogLayer(x: CanvasRenderingContext2D, c: HTMLCanvasElement, front: boolean, t: number) {
-    x.setTransform(1, 0, 0, 1, 0, 0)
-    x.globalCompositeOperation = 'source-over'
-    x.clearRect(0, 0, c.width, c.height)
-    for (const p of puffs) {
-      if (p.front !== front) continue
-      const cos = Math.cos(p.rot) * FOG_K
-      const sin = Math.sin(p.rot) * FOG_K
-      x.setTransform(cos, sin, -sin, cos, p.x * FOG_K, p.y * FOG_K)
-      const a = p.a * (0.85 + 0.15 * Math.sin(t * 0.11 + p.seed))
-      // two noise layers drift slowly against each other, so the structure
-      // inside a wisp churns and changes like real gas instead of holding shape
-      const d = Math.sin(t * 0.045 + p.seed) * p.w * 0.09
-      const dy = Math.cos(t * 0.037 + p.seed * 1.7) * p.h * 0.06
-      x.globalAlpha = a * 0.7
-      x.drawImage(WISPS[p.sp]!, -p.w / 2 + d, -p.h / 2 + dy, p.w, p.h)
-      if (p.flip) x.scale(-1, 1)
-      x.globalAlpha = a * 0.6
-      // (offset sign keeps the slide opposite to the first layer when mirrored)
-      x.drawImage(WISPS[p.sp2]!, -p.w * 0.54 + (p.flip ? d : -d), -p.h * 0.47 - dy, p.w * 1.08, p.h * 0.94)
+  // Fog as one continuous gas: every pixel samples a domain-warped noise field
+  // whose warp drifts through it, so the billows slowly churn and change, then
+  // looks up where the air has carried it. There are no pieces with outlines.
+  function renderFog(t: number, wa: number) {
+    const wb = 1 - wa
+    const { cs, nx, ny, dax, day, dbx, dby } = AIR
+    const inv = 1 / FK
+    // the fog body: wide, flat billows
+    const kx = FOG_TS / (1500 * S)
+    const ky = FOG_TS / (560 * S)
+    const sb = FOG_WIND * S * t
+    // the ground fog: thinner, more stretched layers
+    const kgx = FOG_TS / (1150 * S)
+    const kgy = FOG_TS / (300 * S)
+    const sg = FOG_WIND_GROUND * S * t
+    // the warp field slides through the body at its own pace: that is the churn
+    const evo = t * 1.1
+
+    const body = (qx: number, qy: number) => {
+      const u = (qx - sb) * kx
+      const v = qy * ky
+      const m = texAt(FOG_B, u * 0.7 + evo, v * 0.7 - evo * 0.4)
+      const n = texAt(FOG_A, u + (m - 0.5) * 38, v + (m - 0.5) * 14)
+      // broad banks and thin, clearer stretches between them
+      const bank = texAt(FOG_B, (qx - sb * 0.6) * kx * 0.28 + 97, qy * ky * 0.28 + 41)
+      const s = clamp((n * 0.65 + m * 0.35 - 0.12) / 0.8, 0, 1)
+      return s * s * (3 - 2 * s) * (0.35 + 0.65 * bank)
     }
-    x.globalAlpha = 1
-    x.setTransform(1, 0, 0, 1, 0, 0)
+    const ground = (qx: number, qy: number) => {
+      const u = (qx - sg) * kgx
+      const v = qy * kgy
+      const m = texAt(FOG_A, u * 0.6 - evo * 1.4, v * 0.6 + 13)
+      const n = texAt(FOG_B, u + (m - 0.5) * 42 + 61, v + (m - 0.5) * 10)
+      const s = clamp((n * 0.65 + m * 0.35 - 0.15) / 0.75, 0, 1)
+      return s * s * (3 - 2 * s)
+    }
+    const mixCs = 1 / cs
+
+    const [r0, g0, b0] = FOG_RGB
+    const [r1, g1, b1] = FOG_HI
+    const back = fogBackPx
+    const front = fogFrontPx
+    for (let py = 0; py < FH; py++) {
+      const y = (py + 0.5) * inv
+      const yn = y / H
+      // the fog thickens toward the field; the ground fog hugs it
+      const pb = 0.3 + 0.7 * smooth(0.04, 0.75, yn)
+      const pg = smooth(0.52, 0.86, yn) * (1 - 0.35 * smooth(0.94, 1, yn))
+      const gy = clamp(y / cs + 0.5, 0, ny - 1.001)
+      const j = gy | 0
+      const fy = gy - j
+      const row = py * FW
+      for (let px = 0; px < FW; px++) {
+        const x = (px + 0.5) * inv
+        const gx = clamp(x / cs + 0.5, 0, nx - 1.001)
+        const i = gx | 0
+        const fx = gx - i
+        const i00 = i + j * nx
+        const i01 = i00 + nx
+        const w00 = (1 - fx) * (1 - fy)
+        const w10 = fx * (1 - fy)
+        const w01 = (1 - fx) * fy
+        const w11 = fx * fy
+        const ax = dax[i00]! * w00 + dax[i00 + 1]! * w10 + dax[i01]! * w01 + dax[i01 + 1]! * w11
+        const ay = day[i00]! * w00 + day[i00 + 1]! * w10 + day[i01]! * w01 + day[i01 + 1]! * w11
+        const bx = dbx[i00]! * w00 + dbx[i00 + 1]! * w10 + dbx[i01]! * w01 + dbx[i01 + 1]! * w11
+        const by = dby[i00]! * w00 + dby[i00 + 1]! * w10 + dby[i01]! * w01 + dby[i01 + 1]! * w11
+        // still air (the phases agree): one lookup; stirred air: blend both
+        const split = (ax - bx) * (ax - bx) + (ay - by) * (ay - by) > 2.25
+        const dx = wa * ax + wb * bx
+        const dy = wa * ay + wb * by
+
+        // turbulence mixes the gas: where the air has churned it, the billows
+        // blur into an even haze (the fog is evened out, never cleared)
+        const mix = 0.55 * smooth(0.25, 2.2, Math.hypot(dx, dy) * mixCs)
+        let db = split ? wa * body(x - ax, y - ay) + wb * body(x - bx, y - by) : body(x - dx, y - dy)
+        db += (0.4 - db) * mix
+        const a = pb * (0.08 + 0.34 * db)
+        const k = db * 0.6
+        back[row + px] = (((a * 255 + 0.5) | 0) << 24)
+          | (((b0 + (b1 - b0) * k) | 0) << 16)
+          | (((g0 + (g1 - g0) * k) | 0) << 8)
+          | ((r0 + (r1 - r0) * k) | 0)
+
+        if (pg < 0.004) {
+          front[row + px] = 0
+          continue
+        }
+        let dg = split ? wa * ground(x - ax, y - ay) + wb * ground(x - bx, y - by) : ground(x - dx, y - dy)
+        dg += (0.45 - dg) * mix
+        const ag = pg * (0.05 + 0.38 * dg)
+        front[row + px] = (((ag * 255 + 0.5) | 0) << 24) | (b0 << 16) | (g0 << 8) | r0
+      }
+    }
+    fogBackX.putImageData(fogBackImg, 0, 0)
+    fogFrontX.putImageData(fogFrontImg, 0, 0)
   }
 
   // =====================================================================
@@ -1863,7 +1943,7 @@ export function createBeaconScene(options: BeaconSceneOptions): BeaconSceneHandl
     litx.setTransform(1, 0, 0, 1, 0, 0)
     litx.globalCompositeOperation = 'source-over'
     litx.clearRect(0, 0, lit.width, lit.height)
-    litx.setTransform(FOG_K, 0, 0, FOG_K, 0, 0)
+    litx.setTransform(LIT_K, 0, 0, LIT_K, 0, 0)
     litx.globalCompositeOperation = 'lighter'
     for (const L of lights) {
       const gr = litx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r)
